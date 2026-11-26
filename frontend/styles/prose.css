@@ -450,7 +450,7 @@
 .prose figure > .figure-action-target > img,
 .prose figure:has(> img) img,
 .prose figure:has(> .figure-action-target > img) img {
-  @apply h-auto w-full max-w-full rounded-xl;
+  @apply h-auto w-full max-w-full;
 }
 
 /* Collapse a figure's top margin when it follows a heading so they stay grouped
@@ -521,7 +521,7 @@
 }
 
 .prose video {
-  @apply mx-auto block w-full rounded-xl;
+  @apply mx-auto block w-full;
 }
 
 .prose figure > video {
@@ -563,7 +563,7 @@
 }
 
 .prose iframe {
-  @apply h-100 w-full max-w-full rounded-xl md:my-8;
+  @apply h-100 w-full max-w-full md:my-8;
 }
 
 .prose figure > iframe {
