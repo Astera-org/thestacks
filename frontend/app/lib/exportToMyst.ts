@@ -202,6 +202,12 @@ function remarkCalloutsEtc() {
           node.name = directiveName;
           // Remove the class attribute since it's now encoded in the directive name
           delete attrs.class;
+          // `.callout-secondary` maps back to `:kind: secondary`
+          if (
+            directiveName === "callout" &&
+            className.split(/\s+/).includes("callout-secondary")
+          )
+            attrs.kind = "secondary";
           break;
         }
       }

@@ -24,6 +24,7 @@
   --color-surface-sunken: var(--color-off-white); /* off-white recessed fills */
   --color-surface-accent: var(--color-warm-sand-100); /* tinted list cards */
   --color-surface-hover: var(--color-carbon-700); /* row hover, used at /15 */
+  --color-callout-secondary: var(--color-warm-sand-100); /* :kind: secondary */
 
   /* ---------- Text (foreground) ---------- */
   --color-fg: var(--color-carbon-700); /* default body text */

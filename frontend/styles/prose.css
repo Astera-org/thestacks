@@ -700,6 +700,11 @@
   container-type: inline-size; /* scopes the figure float query to the callout width */
 }
 
+/* `:::callout` with `:kind: secondary`. */
+.prose .info-box.callout-secondary {
+  @apply bg-callout-secondary;
+}
+
 .prose .info-box :first-child {
   @apply mt-0;
 }
