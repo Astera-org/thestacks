@@ -1,6 +1,7 @@
 import { ImportStatusResponse } from "@/apiv1/imports";
 import { SUBTITLE_TEXT_TOO_LONG_MESSAGE } from "@/lib/validators/publications/publish";
-import { ImportedFieldV1, PublicationV1 } from "@/types/v1";
+import { ImportedFieldV1 } from "@/types/v1";
+import { makePublicationV1 } from "@test/publication";
 import { queryResult } from "@test/queryResult";
 import { render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -29,7 +30,7 @@ function renderWithSubtitle(
       fullEditor={{ open: false }}
       hideBody
       importStatusResult={queryResult<ImportStatusResponse>(undefined)}
-      publication={{ subtitle, title: "Title" } as PublicationV1}
+      publication={makePublicationV1({ subtitle, title: "Title" })}
       status={{ status: "saved", lastUpdated: null }}
       onCommit={vi.fn()}
       onFullEditorChange={vi.fn()}
@@ -76,19 +77,18 @@ function renderWithEditedFields(editedFields: ImportedFieldV1[] | null) {
       fullEditor={{ open: false }}
       hideBody
       importStatusResult={queryResult<ImportStatusResponse>(undefined)}
-      publication={
-        {
-          title: "Title",
-          importDocument: {
-            body: "",
-            format: "gdoc",
-            url: "https://docs.google.com/document/d/abc/edit",
-            syncDate: "2026-10-29T00:00:00.000Z",
-            filename: "Field notes.gdoc",
-            editedFields,
-          },
-        } as PublicationV1
-      }
+      publication={makePublicationV1({
+        title: "Title",
+        importDocument: {
+          id: "i1",
+          format: "gdoc",
+          url: "https://docs.google.com/document/d/abc/edit",
+          syncDate: "2026-10-29T00:00:00.000Z",
+          filename: "Field notes.gdoc",
+          diagnostics: null,
+          editedFields,
+        },
+      })}
       status={{ status: "saved", lastUpdated: null }}
       onCommit={vi.fn()}
       onFullEditorChange={vi.fn()}

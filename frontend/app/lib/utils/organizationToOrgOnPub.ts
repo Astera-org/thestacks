@@ -1,13 +1,13 @@
-import { OrganizationV1, OrgOnPubV1 } from "@/types/v1";
+import { CandidateOrgV1, OrgOnPubV1 } from "@/types/v1";
 
 /**
  * Converts an Organization object to an OrgOnPub object.
  * This is useful for when you need to add an organization to a publication.
- * @param {OrganizationV1} org
+ * @param {CandidateOrgV1} org
  * @returns {OrgOnPubV1}
  */
 export function organizationToOrgOnPub(
-  org: OrganizationV1,
+  org: CandidateOrgV1,
   priority?: number
 ): OrgOnPubV1 {
   return {

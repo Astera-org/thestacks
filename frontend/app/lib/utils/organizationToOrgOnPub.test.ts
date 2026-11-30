@@ -1,17 +1,16 @@
-import { OrganizationV1 } from "@/types/v1";
+import { CandidateOrgV1 } from "@/types/v1";
 import { describe, expect, it } from "vitest";
 import { organizationToOrgOnPub } from "./organizationToOrgOnPub";
 
 function makeOrganization(
-  overrides: Partial<OrganizationV1> = {}
-): OrganizationV1 {
+  overrides: Partial<CandidateOrgV1> = {}
+): CandidateOrgV1 {
   return {
     id: "01M32GKQBPN0XP1P5F8WK1V712",
     slug: "arcadia-science",
     name: "Arcadia Science",
     avatar: "https://example.com/avatar.png",
-    rorId: null,
-    createdAt: "2024-01-01T00:00:00.000Z",
+    doiMintingEnabled: null,
     ...overrides
   };
 }

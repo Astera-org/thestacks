@@ -84,13 +84,21 @@ describe("buildSnippet", () => {
     const ref = "raven-media://media-1";
     const url = "https://bucket.s3.amazonaws.com/a.png";
     const uploads: ImportUpload[] = [
-      { id: "u1", ref, status: "completed", url, error: null },
+      {
+        id: "u1",
+        ref,
+        status: "completed",
+        url,
+        error: null,
+        source: { type: "url", url: "https://example.com/doc-image.png" },
+      },
       {
         id: "u2",
         ref: "raven-media://media-2",
         status: "failed",
         url: null,
-        error: null,
+        error: { code: "failed", message: "Couldn't copy this image." },
+        source: { type: "url", url: "https://example.com/doc-image.png" },
       },
     ];
     const withMedia: DiagnosticExcerptV1 = {

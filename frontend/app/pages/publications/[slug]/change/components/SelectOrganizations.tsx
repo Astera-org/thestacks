@@ -8,7 +8,7 @@ import {
   EditPublicationStatus,
 } from "@/hooks/use-edit-publication/types";
 import { organizationToOrgOnPub } from "@/lib/utils/organizationToOrgOnPub";
-import { OrganizationV1, OrgOnPubV1, PublicationV1 } from "@/types/v1";
+import { CandidateOrgV1, OrgOnPubV1, PublicationV1 } from "@/types/v1";
 import { useEffect, useMemo, useState } from "react";
 import { useCandidateOrgs } from "../useCandidateOrgs";
 import FieldError from "./FieldError";
@@ -33,7 +33,7 @@ export function SelectOrganizations({
 
   const orgsAvailableMap = useMemo(() => {
     return Object.fromEntries(
-      orgsAvailableForPub?.items?.map((o) => [o.id, o]) ?? []
+      orgsAvailableForPub?.items.map((o) => [o.id, o]) ?? []
     );
   }, [orgsAvailableForPub]);
 
@@ -75,7 +75,7 @@ export function SelectOrganizations({
 
   const handleSelect = (
     previousValue: OrgOnPubV1 | null,
-    selectedOrg: OrganizationV1,
+    selectedOrg: CandidateOrgV1,
     index: number
   ) => {
     const priority = index;
@@ -184,7 +184,7 @@ export function SelectOrganizations({
       })}
 
       {showAddButton &&
-        slots.length < (orgsAvailableForPub?.items?.length ?? 0) && (
+        slots.length < (orgsAvailableForPub?.items.length ?? 0) && (
           <Button
             className="gap-2"
             disabled={disabled}

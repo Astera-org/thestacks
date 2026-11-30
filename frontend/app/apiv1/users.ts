@@ -1,15 +1,14 @@
-import { http } from "@/apiv1/client";
-import { LimitedUserV1, PaginatedResponseV1 } from "@/types/v1";
+import { apiClient, unwrap } from "@/apiv1/client";
+import { ResponseV1 } from "@/types/v1";
+
+type SearchUsersResponseV1 = ResponseV1<"/users", "get">;
 
 /**
  * Find potential user matches by a free-form identifier.
- * GET /users/search?q=<term>
+ * GET /users?q=<term>
  */
 export async function searchUsers(
   term: string
-): Promise<PaginatedResponseV1<LimitedUserV1>> {
-  const res = await http.get<PaginatedResponseV1<LimitedUserV1>>("/users", {
-    params: { q: term }
-  });
-  return res.data;
+): Promise<SearchUsersResponseV1> {
+  return unwrap(apiClient.GET("/users", { params: { query: { q: term } } }));
 }

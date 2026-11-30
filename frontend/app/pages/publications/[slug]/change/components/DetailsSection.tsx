@@ -7,6 +7,7 @@ import { LoadingSpinner } from "@/components/LoadingSpinner";
 import Button from "@/components/stacks-ui/Button";
 import Select from "@/components/stacks-ui/Select";
 import Tooltip from "@/components/stacks-ui/Tooltip";
+import type { RequestLicense } from "@/hooks/use-edit-publication/fields";
 import {
   Commit,
   EditPublicationStatus,
@@ -34,7 +35,7 @@ import { SelectOrganizations } from "./SelectOrganizations";
 import SlugField from "./SlugField";
 import TagEditor from "./TagEditor";
 
-export const LICENSES = ["CC BY", "CC0"];
+export const LICENSES: readonly RequestLicense[] = ["CC BY", "CC0"];
 
 const LICENSE_TIPS: Record<string, string> = {
   "CC BY":
@@ -243,7 +244,7 @@ export default function DetailsSection({
               <SlugField
                 disabled={isReadOnly || isPreviouslyPublished}
                 error={namespaceIssueMessage(fieldErrors, "slug")}
-                title={publication.title}
+                title={publication.title ?? ""}
                 value={publication.slug}
                 onChange={(v) => onCommit("slug", v)}
               />

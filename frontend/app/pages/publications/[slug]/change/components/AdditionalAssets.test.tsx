@@ -1,16 +1,17 @@
 import { Commit } from "@/hooks/use-edit-publication/types";
-import { LinkedAssetTypeV1, LinkedAssetV1 } from "@/types/v1";
+import { LinkedAssetType } from "@/types";
+import { LinkedAssetV1 } from "@/types/v1";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import AdditionalAssets, { reconcileRows } from "./AdditionalAssets";
 
 const other: LinkedAssetV1 = {
-  type: LinkedAssetTypeV1.Other,
+  type: LinkedAssetType.Other,
   url: "https://example.com/other",
   name: "",
 };
 const code: LinkedAssetV1 = {
-  type: LinkedAssetTypeV1.Code,
+  type: LinkedAssetType.Code,
   url: "https://example.com/code",
   name: "",
 };

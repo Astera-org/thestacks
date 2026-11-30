@@ -1,6 +1,9 @@
-import { classifyError, RequestError } from "@/api/errors";
-import { User } from "@/types";
-import axios, { AxiosError, AxiosInstance, AxiosRequestConfig } from "axios";
+import { classifyResponse, networkApiError, RequestError } from "@/api/errors";
+import type { paths } from "@/apiv1/v1";
+import createClient, {
+  type HeadersOptions,
+  type Middleware
+} from "openapi-fetch";
 
 /* -------------------------------------------------------------------------- */
 /* Environment-aware base URL                                                */
@@ -10,221 +13,98 @@ declare const __API_BASE__: string;
 declare const __API_BACKEND_URL__: string;
 
 const isSSR = typeof window === "undefined";
-export const API_BASE_URL = isSSR
+const API_BASE_URL = isSSR
   ? `${__API_BACKEND_URL__}/api/v1`
   : `${__API_BASE__}/v1`;
 
 /* -------------------------------------------------------------------------- */
-/* Token storage                                                             */
+/* Typed fetch client (openapi-fetch)                                        */
 /* -------------------------------------------------------------------------- */
 
-const AUTH_STORAGE_KEY = "stacks_auth";
-
-export interface StoredAuth {
-  user: User;
-  accessToken?: string;
-  refreshToken?: string;
+/** `application/json`, or a JSON-based type such as the MyST AST's `…+json`. */
+function isJsonResponse(response: Response): boolean {
+  const mediaType = (response.headers.get("Content-Type") ?? "")
+    .split(";")[0]!
+    .trim()
+    .toLowerCase();
+  return mediaType === "application/json" || mediaType.endsWith("+json");
 }
 
-function loadStoredAuth(): StoredAuth | null {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as StoredAuth;
-  } catch {
-    return null;
+/**
+ * Throws a `RequestError` for failed requests and non-JSON 2xx bodies;
+ * lets aborted requests' errors through unchanged.
+ */
+const throwRequestErrors: Middleware = {
+  async onResponse({ response, options }) {
+    if (!response.ok) {
+      const body = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      throw new RequestError(classifyResponse(response.status, body), {
+        response
+      });
+    }
+    if (options.parseAs !== "json" || isJsonResponse(response)) {
+      return undefined;
+    }
+    // An empty body (e.g. a 204) is fine; only read it when it isn't JSON.
+    if ((await response.clone().text()) === "") return undefined;
+    throw new RequestError(classifyResponse(response.status, null), {
+      response
+    });
+  },
+  onError({ error, request }) {
+    // Returning nothing makes openapi-fetch rethrow the abort error as is.
+    if (request.signal.aborted) return undefined;
+    return new RequestError(networkApiError(), { error });
   }
-}
-
-function persistAuth(auth: StoredAuth | null): void {
-  if (auth) {
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
-  } else {
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-  }
-}
-
-let _auth: StoredAuth | null = loadStoredAuth();
-
-/* -------------------------------------------------------------------------- */
-/* Event listeners (simple pub/sub)                                          */
-/* -------------------------------------------------------------------------- */
-
-type AuthListener = (auth: StoredAuth | null) => void;
-const listeners = new Set<AuthListener>();
-
-function notifyAuthChange(): void {
-  listeners.forEach((cb) => cb(_auth));
-}
-
-export const onAuthChange = (cb: AuthListener): (() => void) => {
-  listeners.add(cb);
-  return () => listeners.delete(cb);
 };
 
-/* -------------------------------------------------------------------------- */
-/* Helper to synchronise auth from outside                                   */
-/* -------------------------------------------------------------------------- */
-
-export function setAuth(auth: StoredAuth | null): void {
-  _auth = auth;
-  persistAuth(auth);
-  notifyAuthChange();
-}
-
-export function getAuth(): StoredAuth | null {
-  return _auth;
-}
-
-export function updateAuthUser(user: User): void {
-  if (_auth) {
-    _auth.user = user;
-    persistAuth(_auth);
-    notifyAuthChange();
-  }
-}
-
-/* -------------------------------------------------------------------------- */
-/* Token refresh queue management                                            */
-/* -------------------------------------------------------------------------- */
-
-let isRefreshing = false;
-let refreshQueue: Array<() => void> = [];
-
-/* -------------------------------------------------------------------------- */
-/* Axios instance with interceptors                                          */
-/* -------------------------------------------------------------------------- */
-
-export const http: AxiosInstance = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    "Content-Type": "application/json"
-  },
-  withCredentials: true
-});
-
-/**
- * Inject Authorization header if token available.
- */
-http.interceptors.request.use((config) => {
-  if (_auth?.accessToken) {
-    if (config.headers) {
-      config.headers.Authorization = `Bearer ${_auth.accessToken}`;
-    } else {
-      (config.headers as any) = {
-        Authorization: `Bearer ${_auth.accessToken}`
-      };
-    }
-  }
-  return config;
-});
-
-function _isAuthEndpoint(url: string): boolean {
-  return url.startsWith("/auth/");
-}
-
-async function _refreshAccessToken(): Promise<void> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json"
-  };
-  if (_auth?.refreshToken) {
-    headers.Authorization = `Bearer ${_auth.refreshToken}`;
-  }
-
-  const res = await axios.post<{ access_token: string }>(
-    `${API_BASE_URL}/auth/refresh`,
-    {},
-    {
-      headers,
-      withCredentials: true
-    }
-  );
-
-  if (_auth) {
-    _auth.accessToken = res.data.access_token;
-    persistAuth(_auth);
-    notifyAuthChange();
-  }
+export interface ApiClientOptions {
+  /** Defaults to the v1 API, same-origin in the browser and direct in SSR. */
+  baseUrl?: string;
+  /** Defaults to the global fetch, looked up per request. */
+  fetch?: (request: Request) => Promise<Response>;
+  /** Sent with every request, e.g. `Accept` or a forwarded SSR cookie. */
+  headers?: HeadersOptions;
 }
 
 /**
- * 401 handler with refresh token logic.
+ * A typed v1 client generated from the OpenAPI spec (`pnpm generate:api`)
+ * that throws a `RequestError` for every failed request. Response bodies are
+ * typed as `Media`, so send a matching `Accept` header.
  */
-http.interceptors.response.use(
-  (response) => response,
-  async (error: AxiosError) => {
-    const originalRequest = error.config as AxiosRequestConfig & {
-      _retry?: boolean;
-    };
-
-    if (
-      error.response?.status === 401 &&
-      !_isAuthEndpoint(originalRequest.url || "") &&
-      !originalRequest._retry &&
-      _auth?.refreshToken
-    ) {
-      if (isRefreshing) {
-        await new Promise<void>((resolve) => refreshQueue.push(resolve));
-      } else {
-        try {
-          isRefreshing = true;
-          await _refreshAccessToken();
-        } catch (e) {
-          setAuth(null);
-          if (axios.isAxiosError(e)) {
-            return Promise.reject(new RequestError(classifyError(e), e));
-          }
-          return Promise.reject(e);
-        } finally {
-          isRefreshing = false;
-          refreshQueue.forEach((fn) => fn());
-          refreshQueue = [];
-        }
-      }
-
-      originalRequest._retry = true;
-      return http(originalRequest);
-    }
-
-    return Promise.reject(new RequestError(classifyError(error), error));
-  }
-);
-
-/* -------------------------------------------------------------------------- */
-/* Cookie helpers (simple, no deps)                                          */
-/* -------------------------------------------------------------------------- */
-
-function _readCookie(name: string): string | null {
-  if (typeof document === "undefined") return null;
-  for (const part of document.cookie.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) return decodeURIComponent(rest.join("="));
-  }
-  return null;
+export function createApiClient<
+  Media extends `${string}/${string}` = "application/json"
+>({
+  baseUrl = API_BASE_URL,
+  fetch = (request) => globalThis.fetch(request),
+  headers
+}: ApiClientOptions = {}) {
+  const client = createClient<paths, Media>({ baseUrl, fetch, headers });
+  client.use(throwRequestErrors);
+  return client;
 }
 
-function _eraseCookie(name: string): void {
-  if (typeof document === "undefined") return;
-  document.cookie = `${name}=; Max-Age=0; path=/;`;
+/**
+ * The default v1 client, which asks for JSON. Browser requests are
+ * same-origin (`/api`, proxied to the backend), so the session cookie is sent
+ * by fetch's default `credentials: "same-origin"`; SSR requests go to the
+ * backend directly and carry no cookies.
+ */
+export const apiClient = createApiClient({
+  headers: { Accept: "application/json" }
+});
+
+/**
+ * The data of a `createApiClient` request. The client has already thrown for
+ * every failure, so a successful response with an empty body (e.g. a 204)
+ * gives `undefined` rather than an error.
+ */
+export async function unwrap<T>(
+  request: Promise<{ data?: T; response: Response }>
+): Promise<T> {
+  const { data } = await request;
+  return data as T;
 }
-
-/* -------------------------------------------------------------------------- */
-/* Bootstrap auth from OAuth cookie                                          */
-/* -------------------------------------------------------------------------- */
-
-function bootstrapAuthFromCookie() {
-  const rawCookie = _readCookie("google_user") || _readCookie("orcid_user");
-  if (!rawCookie) return;
-
-  try {
-    const jsonStr = atob(rawCookie);
-    const user = JSON.parse(jsonStr) as User;
-    setAuth({ user });
-    _eraseCookie("google_user");
-    _eraseCookie("orcid_user");
-  } catch {
-    /* fall through */
-  }
-}
-
-bootstrapAuthFromCookie();

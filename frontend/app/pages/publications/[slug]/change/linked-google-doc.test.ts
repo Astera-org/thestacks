@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { linkedGoogleDoc } from "./linked-google-doc";
 
 const DOC: ImportDocumentV1 = {
-  body: "",
   format: "gdoc",
   url: "https://docs.google.com/document/d/abc/edit",
   syncDate: "2026-10-29T00:00:00.000Z",
   filename: "doc.html",
   publicationVersionNumber: 0,
   diagnostics: [],
+  editedFields: null,
   id: "",
 };
 

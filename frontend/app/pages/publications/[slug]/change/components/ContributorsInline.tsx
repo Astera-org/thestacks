@@ -4,7 +4,7 @@ import { Commit, CommitId } from "@/hooks/use-edit-publication/types";
 import { AddIcon } from "@/components/icons";
 import Button from "@/components/stacks-ui/Button";
 import { cn } from "@/lib/utils";
-import { ContributorV1, OrganizationV1, OrgOnPubV1 } from "@/types/v1";
+import { CandidateOrgV1, ContributorV1, OrgOnPubV1 } from "@/types/v1";
 import { Info } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AddContribRow, { AddContribRowHandle } from "./AddContribRow";
@@ -13,15 +13,21 @@ import { CONTRIBUTOR_GRID_COLS } from "./contributorGrid";
 
 import FieldError from "./FieldError";
 
+const MISSING_PRIORITY = 99999;
+
 function alphebetizeContributors(
   contributors: ContributorV1[]
 ): ContributorV1[] {
   // Spread contributors into new array so you don't modify the original
   const sorted = [...contributors].sort(
     (a, b) =>
-      a.lastName.toLowerCase().localeCompare(b.lastName.toLowerCase()) ||
+      (a.lastName ?? "")
+        .toLowerCase()
+        .localeCompare((b.lastName ?? "").toLowerCase()) ||
       // If last names are equal (compare === 0) the or is triggered, and we compare first names
-      a.firstName.toLowerCase().localeCompare(b.firstName.toLowerCase())
+      (a.firstName ?? "")
+        .toLowerCase()
+        .localeCompare((b.firstName ?? "").toLowerCase())
   );
 
   return sorted.map((c, i) => ({ ...c, priority: i + 1 }));
@@ -36,7 +42,7 @@ export default function ContributorsInline({
   onCommit,
   pubOrgs,
 }: {
-  candidateOrgs: OrganizationV1[] | undefined;
+  candidateOrgs: CandidateOrgV1[] | undefined;
   candidateOrgsLoading?: boolean;
   contributors: ContributorV1[];
   disabled?: boolean;
@@ -81,7 +87,8 @@ export default function ContributorsInline({
   useEffect(() => {
     // Cannot cause a loop as no effects rely on ontributorsOrder
     const order = Object.entries(contributorsIdMap).sort(
-      ([_, a], [__, b]) => (a.priority ?? 99999) - (b.priority ?? 99999)
+      ([_, a], [__, b]) =>
+        (a.priority ?? MISSING_PRIORITY) - (b.priority ?? MISSING_PRIORITY)
     );
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setContributorsOrder(order.map(([key]) => key));
@@ -235,7 +242,7 @@ export default function ContributorsInline({
                 ...c,
                 priority:
                   Object.values(contributorsIdMap).reduce(
-                    (max, c) => Math.max(max, c.priority),
+                    (max, c) => Math.max(max, c.priority ?? MISSING_PRIORITY),
                     0
                   ) + 1,
                 affiliations: [],

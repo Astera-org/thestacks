@@ -4,7 +4,8 @@ import Button from "@/components/stacks-ui/Button";
 import IconButton from "@/components/stacks-ui/IconButton";
 import Select from "@/components/stacks-ui/Select";
 import { Commit } from "@/hooks/use-edit-publication/types";
-import { LinkedAssetTypeV1, LinkedAssetV1 } from "@/types/v1";
+import { LinkedAssetType } from "@/types";
+import { LinkedAssetV1 } from "@/types/v1";
 import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
@@ -158,7 +159,7 @@ export default function AdditionalAssets({
               <Select
                 aria-label={`Asset ${i + 1} type`}
                 disabled={disabled}
-                options={Object.values(LinkedAssetTypeV1).map((laType) => ({
+                options={Object.values(LinkedAssetType).map((laType) => ({
                   value: laType,
                   label: laType,
                 }))}

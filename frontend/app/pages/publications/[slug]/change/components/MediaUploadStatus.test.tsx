@@ -4,7 +4,20 @@ import { describe, expect, it } from "vitest";
 import { MediaUploadStatus } from "./MediaUploadStatus";
 
 function upload(id: string, status: ImportUpload["status"]): ImportUpload {
-  return { id, ref: `raven-media://${id}`, status, url: null, error: null };
+  return {
+    id,
+    ref: `raven-media://${id}`,
+    status,
+    url:
+      status === "completed"
+        ? `https://bucket.s3.amazonaws.com/${id}.png`
+        : null,
+    error:
+      status === "failed"
+        ? { code: "failed", message: "Couldn't copy this image." }
+        : null,
+    source: { type: "url", url: "https://example.com/doc-image.png" },
+  };
 }
 
 const UPLOADING: ImportStatusResponse = {

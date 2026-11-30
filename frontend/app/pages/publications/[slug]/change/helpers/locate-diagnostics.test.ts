@@ -17,6 +17,7 @@ function upload(n: number, url: string | null = null): ImportUpload {
     status: url ? "completed" : "pending",
     url,
     error: null,
+    source: { type: "url", url: `https://example.com/${n}.png` },
   };
 }
 

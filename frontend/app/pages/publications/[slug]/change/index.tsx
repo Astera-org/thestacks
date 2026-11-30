@@ -1,11 +1,14 @@
 import { RequestError } from "@/api/errors";
 import { createImport, getImport } from "@/apiv1/imports";
-import { deleteDraft, publishPublication } from "@/apiv1/publications";
+import {
+  deleteDraft,
+  publishPublication,
+  PublishResponseV1,
+} from "@/apiv1/publications";
 import { SECTION_FIELDS } from "@/hooks/use-edit-publication/fields";
 import useAppNavigate from "@/hooks/useAppNavigate";
 import { useAuth } from "@/hooks/useAuth";
 import { useEditPublication } from "@/hooks/useEditPublication";
-import { PublicationV1 } from "@/types/v1";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@uidotdev/usehooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -185,7 +188,7 @@ export default function ChangePublicationPage({
   });
 
   const publishMutation = useMutation<
-    PublicationV1 | undefined,
+    PublishResponseV1 | undefined,
     Error,
     string | null
   >({
@@ -280,7 +283,7 @@ export default function ChangePublicationPage({
         publication={publication}
         saveError={!isOnline ? "offline" : transportError ? "failed" : null}
         status={status}
-        title={publication?.title}
+        title={publication?.title ?? undefined}
         onRetry={retry}
       />
 

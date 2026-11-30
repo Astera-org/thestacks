@@ -31,7 +31,7 @@ export const AddContribRow = forwardRef<
     disabled?: boolean;
     error?: string;
     isSubmitting?: boolean;
-    onAdd: (payload: Omit<ContributorV1, "priority">) => void;
+    onAdd: (payload: Omit<ContributorV1, "priority" | "affiliations">) => void;
     onRemove: () => void;
   }
 >(({ disabled, error, isSubmitting, onAdd, onRemove }, ref) => {
@@ -58,7 +58,7 @@ export const AddContribRow = forwardRef<
     onAdd({
       userId: selectedUser.id,
       orcid: selectedUser.orcid,
-      avatar: selectedUser.avatar ?? undefined,
+      avatar: selectedUser.avatar ?? null,
       firstName: selectedUser.firstName,
       lastName: selectedUser.lastName,
       iconColor: selectedUser.iconColor,

@@ -226,6 +226,7 @@ describe("ImportIssuesSection", () => {
       status: "completed",
       url,
       error: null,
+      source: { type: "url", url: "https://example.com/doc-image.png" },
     };
     const movedImage: ImportDiagnosticV1 = {
       ...firstTbd,

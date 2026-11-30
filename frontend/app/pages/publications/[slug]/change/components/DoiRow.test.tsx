@@ -415,7 +415,7 @@ describe("Release after a failed self-managed save, then a managed mint", () => 
   const BOTH_OPTIONS = { minting: true, selfMinting: true };
   const NO_DOI_DRAFT = { ...RELEASABLE_DRAFT, doi: null };
   const MINTED = {
-    publicationId: 1,
+    publicationId: "1",
     slug: "my-pub",
     versionNumber: 1,
     doi: "10.83972/minted",
@@ -522,7 +522,7 @@ describe("Release after a failed self-managed save, then a managed mint", () => 
 describe("DoiRow minting a DOI while an autosave is in flight", () => {
   it("queues the mint behind the autosave, so its stale response can't reset the cached DOI", async () => {
     vi.mocked(mintDoi).mockResolvedValue({
-      publicationId: 1,
+      publicationId: "1",
       slug: "my-pub",
       versionNumber: 1,
       doi: "10.83972/minted",

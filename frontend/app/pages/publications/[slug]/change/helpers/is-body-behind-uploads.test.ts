@@ -9,6 +9,7 @@ function upload(n: number, status: ImportUpload["status"]): ImportUpload {
     status,
     url: status === "completed" ? `https://bucket/${n}.png` : null,
     error: null,
+    source: { type: "url", url: `https://example.com/${n}.png` },
   };
 }
 

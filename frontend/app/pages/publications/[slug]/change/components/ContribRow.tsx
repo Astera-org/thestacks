@@ -3,7 +3,7 @@ import Avatar from "@/components/stacks-ui/Avatar";
 import Button from "@/components/stacks-ui/Button";
 import IconButton from "@/components/stacks-ui/IconButton";
 import { cn } from "@/lib/utils";
-import { ContributorV1, OrganizationV1, OrgOnPubV1 } from "@/types/v1";
+import { CandidateOrgV1, ContributorV1, OrgOnPubV1 } from "@/types/v1";
 import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
 import { DragEvent, useRef } from "react";
 import BylineToggle from "./BylineToggle";
@@ -34,7 +34,7 @@ export default function ContribRow({
   onDrop,
   onDragEnd,
 }: {
-  candidateOrgs: OrganizationV1[] | undefined;
+  candidateOrgs: CandidateOrgV1[] | undefined;
   candidateOrgsLoading?: boolean;
   contributor: ContributorV1;
   defaultOrgs?: OrgOnPubV1[];
@@ -55,7 +55,10 @@ export default function ContribRow({
 }) {
   const enableDragAndDrop: undefined | true =
     (_enableDragAndDrop && !disabled) || undefined;
-  const name = `${contributor.firstName} ${contributor.lastName}`;
+  // Either name can be null in the v1 response.
+  const name = [contributor.firstName, contributor.lastName]
+    .filter(Boolean)
+    .join(" ");
   const moveUpRef = useRef<HTMLButtonElement>(null);
   const moveDownRef = useRef<HTMLButtonElement>(null);
 
@@ -105,7 +108,6 @@ export default function ContribRow({
       <div className="flex min-w-0 items-center gap-3">
         <Avatar
           alt={name}
-          fallback={`${contributor.firstName[0] ?? ""}${contributor.lastName[0] ?? ""}`}
           iconColor={contributor.iconColor}
           src={contributor.avatar}
         />
@@ -187,7 +189,7 @@ export default function ContribRow({
         <BylineToggle
           contributorName={name}
           disabled={disabled}
-          on={contributor.inByline}
+          on={contributor.inByline ?? false}
           onChange={(v) => onChange({ inByline: v })}
         />
       </div>

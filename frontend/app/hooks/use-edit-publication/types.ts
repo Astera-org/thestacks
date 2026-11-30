@@ -1,3 +1,4 @@
+import { ValidationIssue } from "@/api/errors";
 import { PatchResponseV1 } from "@/apiv1/publications";
 import { PublicationV1 } from "@/types/v1";
 import { UseMutationResult } from "@tanstack/react-query";
@@ -8,14 +9,9 @@ import { FieldName } from "./fields";
 export type FieldSpec = {
   debounce?: number;
   schema: z.ZodTypeAny;
-  /**
-   * Converts the field's value (the response shape the editor works with) to
-   * the shape the PATCH request expects. Defaults to sending it as-is.
-   */
-  toRequest?: (value: unknown) => unknown;
 };
 
-export type FieldError = { code: string; message: string; path: PropertyKey[] };
+export type FieldError = ValidationIssue;
 
 export type Entry<T extends FieldName = FieldName> = {
   commitId: CommitId;
@@ -97,17 +93,12 @@ export type CommitHandle<T extends FieldName = FieldName> = {
   result: Promise<CommitResult<T>>;
 };
 
-/** The `importDocument` a PATCH sends, including the raw source. */
-export type ImportDocumentPatchV1 = {
-  body: string;
-  url: string;
-  format: string;
-  filename?: string | null;
-  syncDate?: string | null;
-};
-
 export type PublicationPatchV1 = Omit<PublicationV1, "importDocument"> & {
-  importDocument: ImportDocumentPatchV1 | null | undefined;
+  /**
+   * The editor can only clear the linked doc; a new one comes in through the
+   * imports API, not a PATCH.
+   */
+  importDocument: null;
 };
 export interface Commit {
   <T extends FieldName = FieldName>(

@@ -1,4 +1,5 @@
 import { ValidationIssue } from "@/api/errors";
+import { PublishResponseV1 } from "@/apiv1/publications";
 import ArrowRightIcon from "@/components/icons/ArrowRight";
 import Button from "@/components/stacks-ui/Button";
 import Checkbox from "@/components/stacks-ui/Checkbox";
@@ -6,7 +7,6 @@ import Dialog from "@/components/stacks-ui/Dialog";
 import Textarea from "@/components/stacks-ui/Textarea";
 import { Commit } from "@/hooks/use-edit-publication/types";
 import { markdownToTextSync } from "@/lib/markdown";
-import { PublicationV1 } from "@/types/v1";
 import { UseMutationResult } from "@tanstack/react-query";
 import { useState } from "react";
 import FieldError from "./FieldError";
@@ -30,7 +30,7 @@ export default function ReleaseModal({
   open: boolean;
   publishError: string | null;
   publishMutation: UseMutationResult<
-    PublicationV1 | undefined,
+    PublishResponseV1 | undefined,
     Error,
     string | null,
     unknown

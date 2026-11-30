@@ -1,41 +1,46 @@
-import { http } from "@/apiv1/client";
+import { apiClient, unwrap } from "@/apiv1/client";
 import { DoiAttributes } from "@/types/datacite";
+import { ResponseV1 } from "@/types/v1";
 
-export type MintDoiResponse = {
-  publicationId: number;
-  slug: string;
-  versionNumber: number;
-  doi: string;
-  versionDoi: string;
-};
+export type MintDoiResponse = ResponseV1<"/publications/id/{id}/doi", "post">;
 export async function mintDoi(idStr: string): Promise<MintDoiResponse> {
-  const res = await http.post<MintDoiResponse>(`/publications/id/${idStr}/doi`);
-  return res.data;
+  return unwrap(
+    apiClient.POST("/publications/id/{id}/doi", {
+      params: { path: { id: idStr } }
+    })
+  );
 }
 
 export async function saveSelfManagedDoi(
   idStr: string,
   doi: string
 ): Promise<void> {
-  const res = await http.put<void>(`/publications/id/${idStr}/doi`, {
-    doi
-  });
-  return res.data;
+  await unwrap(
+    apiClient.PUT("/publications/id/{id}/doi", {
+      params: { path: { id: idStr } },
+      body: { doi }
+    })
+  );
 }
 
 export async function getDoi(idStr: string): Promise<DoiAttributes | null> {
-  const res = await http.get<DoiAttributes | null>(
-    `/publications/id/${idStr}/doi`
+  return unwrap(
+    apiClient.GET("/publications/id/{id}/doi", {
+      params: { path: { id: idStr } }
+    })
   );
-  return res.data;
 }
 
-export type DoiEligibility = { minting: boolean; selfMinting?: boolean };
+export type DoiEligibility = ResponseV1<
+  "/publications/id/{id}/doi/eligibility",
+  "get"
+>;
 export async function getDraftDoiEligibility(
   publicationId: string
 ): Promise<DoiEligibility> {
-  const res = await http.get<DoiEligibility>(
-    `/publications/id/${publicationId}/doi/eligibility`
+  return unwrap(
+    apiClient.GET("/publications/id/{id}/doi/eligibility", {
+      params: { path: { id: publicationId } }
+    })
   );
-  return res.data;
 }

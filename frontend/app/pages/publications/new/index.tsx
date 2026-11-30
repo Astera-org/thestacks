@@ -1,5 +1,5 @@
 import { createImport } from "@/apiv1/imports";
-import { myDrafts } from "@/apiv1/publications";
+import { myDrafts, PaginatedDraftsV1 } from "@/apiv1/publications";
 import Link from "@/components/Link";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
@@ -14,7 +14,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { markdownToTextSync } from "@/lib/markdown";
 import { cn } from "@/lib/utils";
 import type { ImportResultState } from "@/pages/publications/[slug]/change/use-import-result-toast";
-import { PaginatedDraftsV1 } from "@/types/v1";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, FileText } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";

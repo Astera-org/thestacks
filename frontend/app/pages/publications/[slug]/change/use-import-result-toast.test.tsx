@@ -1,4 +1,5 @@
 import { ImportDiagnosticV1, PublicationV1 } from "@/types/v1";
+import { makePublicationV1 } from "@test/publication";
 import { renderHook } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router";
@@ -21,15 +22,17 @@ const DIAGNOSTIC: ImportDiagnosticV1 = {
 function makePublication(
   diagnostics: ImportDiagnosticV1[] | null
 ): PublicationV1 {
-  return {
+  return makePublicationV1({
     importDocument: {
       id: "import-1",
-      body: "",
       url: "https://docs.google.com/document/d/abc/edit",
       format: "gdoc",
+      filename: null,
+      syncDate: "2026-10-29T00:00:00.000Z",
       diagnostics,
+      editedFields: null,
     },
-  } as PublicationV1;
+  });
 }
 
 function render(

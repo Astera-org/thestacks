@@ -1,7 +1,10 @@
-import { getCandidateOrgs } from "@/apiv1/publications";
+import {
+  CandidateOrgsResponseV1,
+  getCandidateOrgs,
+} from "@/apiv1/publications";
 import { EditPublicationStatus } from "@/hooks/use-edit-publication/types";
-import { OrganizationV1, PaginatedResponseV1, PublicationV1 } from "@/types/v1";
-import { useQuery } from "@tanstack/react-query";
+import { PublicationV1 } from "@/types/v1";
+import { skipToken, useQuery } from "@tanstack/react-query";
 
 /**
  * Orgs the publication's owner or any of its contributors belong to. Shared
@@ -12,16 +15,13 @@ export function useCandidateOrgs(
   publication: PublicationV1 | undefined,
   status: EditPublicationStatus
 ) {
-  return useQuery<PaginatedResponseV1<OrganizationV1> | undefined>({
+  return useQuery<CandidateOrgsResponseV1>({
     queryKey: [
       "potentialOrgs",
       publication?.id,
       publication?.contributors.map((c) => c.userId).join(","),
     ],
-    queryFn: () =>
-      publication
-        ? getCandidateOrgs(publication.id)
-        : Promise.resolve(undefined),
-    enabled: !!publication?.id && !["saving", "init"].includes(status.status),
+    queryFn: publication ? () => getCandidateOrgs(publication.id) : skipToken,
+    enabled: !["saving", "init"].includes(status.status),
   });
 }

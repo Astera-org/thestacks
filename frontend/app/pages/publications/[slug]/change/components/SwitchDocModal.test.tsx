@@ -9,8 +9,9 @@ const DOC: LinkedGoogleDoc = {
   format: "gdoc",
   filename: "Field notes",
   diagnostics: null,
+  editedFields: null,
+  syncDate: "2026-10-29T00:00:00.000Z",
   publicationVersionNumber: 0,
-  body: "",
 };
 const NEW_URL = "https://docs.google.com/document/d/new/edit";
 

@@ -12,8 +12,8 @@ import TokenField, {
   TokenFieldPlaceholder,
 } from "@/components/stacks-ui/TokenField";
 import {
+  CandidateOrgV1,
   ContributorAffiliationV1,
-  OrganizationV1,
   OrgOnPubV1,
 } from "@/types/v1";
 import { useState } from "react";
@@ -24,12 +24,13 @@ import {
   PickerSectionLabel,
 } from "./PickerParts";
 
-function toAffiliation(org: OrganizationV1): ContributorAffiliationV1 {
+function toAffiliation(org: CandidateOrgV1): ContributorAffiliationV1 {
   return {
     orgId: org.id,
     name: org.name,
     slug: org.slug,
-    rorId: org.rorId,
+    // Candidate orgs carry no ROR ID; the saved draft returns the real one.
+    rorId: null,
     avatar: org.avatar,
   };
 }
@@ -51,7 +52,7 @@ export default function ContribAffiliations({
   onChange,
 }: {
   affiliations: ContributorAffiliationV1[];
-  candidateOrgs: OrganizationV1[] | undefined;
+  candidateOrgs: CandidateOrgV1[] | undefined;
   contributorName: string;
   /** Orgs a contributor with no explicit affiliation falls back to. */
   defaultOrgs?: OrgOnPubV1[];

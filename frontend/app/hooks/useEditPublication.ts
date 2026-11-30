@@ -1,4 +1,4 @@
-import { RequestError, ValidationIssue } from "@/api/errors";
+import { issuePath, RequestError, ValidationIssue } from "@/api/errors";
 import {
   type DraftResponse,
   getDraftById,
@@ -12,6 +12,7 @@ import {
 } from "@/hooks/use-edit-publication/fields";
 import {
   EditPublicationStatus,
+  FieldSpec,
   SaveStatus,
 } from "@/hooks/use-edit-publication/types";
 import { buildPublishSchema } from "@/lib/validators/publications/publish";
@@ -451,19 +452,17 @@ export function useEditPublication(publicationId: string): UseEditPublication {
 
       for (const [key, value] of Object.entries(changes)) {
         const field = key as FieldName;
-        const spec = FIELDS[field];
-        if (spec) {
-          const parsed = spec.schema.safeParse(value);
-          if (!parsed.success) {
-            const issue = parsed.error.issues[0];
-            outcomes[field] = "rejected";
-            errors[field] = {
-              code: issue?.code ?? "invalid",
-              message: issue?.message ?? "That value is not valid.",
-              path: issue.path,
-            };
-            continue;
-          }
+        const spec: FieldSpec = FIELDS[field];
+        const parsed = spec.schema.safeParse(value);
+        if (!parsed.success) {
+          const issue = parsed.error.issues[0];
+          outcomes[field] = "rejected";
+          errors[field] = {
+            code: issue.code,
+            message: issue.message,
+            path: issuePath(issue.path),
+          };
+          continue;
         }
         // Already sent or already failed — can't be pulled back, so a value
         // that now matches the server still has to go through as a real edit.
@@ -658,7 +657,12 @@ export function useEditPublication(publicationId: string): UseEditPublication {
   const validatePublication = useCallback((): boolean => {
     const result = buildPublishSchema(false).safeParse(publication);
     const issues = [
-      ...(result.success ? [] : result.error.issues),
+      ...(result.success
+        ? []
+        : result.error.issues.map((issue) => ({
+            ...issue,
+            path: issuePath(issue.path),
+          }))),
       ...(doiSave ? [doiSaveIssue(doiSave)] : []),
     ];
     setFieldErrors(issues);
@@ -687,7 +691,7 @@ export function useEditPublication(publicationId: string): UseEditPublication {
       ) ?? [];
     const latestPreviousVersion: VersionInfoV1 | undefined =
       versionsWithImportDocument.sort(
-        (vA, vB) => vB.versionNumber! - vA.versionNumber!
+        (vA, vB) => vB.versionNumber - vA.versionNumber
       )[0];
 
     if (

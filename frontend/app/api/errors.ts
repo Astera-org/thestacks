@@ -1,14 +1,21 @@
+import type { SourceRangeV1 } from "@/types/v1";
 import { AxiosError } from "axios";
 import { StatusCodes } from "http-status-codes";
-import type { z } from "zod";
 
 /**
- * Mirrors Zod's `$ZodIssueBase` — the backend emits validation errors in this
- * shape so the frontend doesn't need a second vocabulary for "what's wrong
- * with this field." `path` supports nested/indexed locations
- * (e.g. `["contributors", 2, "role"]`), not just flat field names.
+ * A validation problem as the backend reports it, in the 422 envelope and in
+ * v1's `validationErrors` (where `null` can appear in `path`). `path`
+ * supports nested/indexed locations (e.g. `["contributors", 2, "role"]`), not
+ * just flat field names.
  */
-export type ValidationIssue = z.core.$ZodIssueBase;
+export type ValidationIssue = {
+  code?: string;
+  path: (string | number | null)[];
+  message: string;
+  severity?: "error" | "warning";
+  /** Where in a text field, when the backend can tell. */
+  range?: SourceRangeV1;
+};
 
 export type ApiError =
   | { kind: "validation"; issues: ValidationIssue[]; message: string }
@@ -18,18 +25,32 @@ export type ApiError =
 const GENERIC_MESSAGE = "Something went wrong. Please try again.";
 const NETWORK_MESSAGE = "Couldn't reach the server. Check your connection.";
 
+/** A Zod issue's path as a `ValidationIssue` path (Zod also allows symbols). */
+export function issuePath(
+  path: readonly PropertyKey[]
+): ValidationIssue["path"] {
+  return path.map((key) => (typeof key === "symbol" ? key.toString() : key));
+}
+
 /**
- * Thrown by the `http` client's response interceptor in place of a raw
- * AxiosError. `.message` stays populated so existing `toast.error(error.message)`
- * call sites keep working unchanged; `.apiError` gives callers that need to
- * discriminate (e.g. route validation errors to a specific field) a
- * structured shape instead of re-parsing the response body themselves.
+ * Thrown by the API clients in place of the raw failure: by the axios `http`
+ * clients' response interceptors (`cause` is the AxiosError) and by the v1
+ * `apiClient`'s middleware (`cause` holds the non-2xx `response`, or the
+ * `error` fetch threw when the server could not be reached), so
+ * `cause.response?.status` reads the same for both. `.message` stays
+ * populated so existing `toast.error(error.message)` call sites keep working
+ * unchanged; `.apiError` gives callers that need to discriminate (e.g. route
+ * validation errors to a specific field) a structured shape instead of
+ * re-parsing the response body themselves.
  */
 export class RequestError extends Error {
   readonly apiError: ApiError;
-  readonly cause: AxiosError;
+  readonly cause: AxiosError | { response?: Response; error?: unknown };
 
-  constructor(apiError: ApiError, cause: AxiosError) {
+  constructor(
+    apiError: ApiError,
+    cause: AxiosError | { response?: Response; error?: unknown }
+  ) {
     super(apiError.message);
     this.name = "RequestError";
     this.apiError = apiError;
@@ -105,11 +126,21 @@ function flatMessageFromPayload(data: unknown): string | null {
  * "offline/unreachable" state instead of a generic failure message.
  */
 export function classifyError(error: AxiosError): ApiError {
-  if (!error.response) {
-    return { kind: "network", message: NETWORK_MESSAGE };
-  }
+  if (!error.response) return networkApiError();
+  return classifyResponse(error.response.status, error.response.data);
+}
 
-  const { status, data } = error.response;
+/** The `ApiError` for a request that got no response at all. */
+export function networkApiError(): ApiError {
+  return { kind: "network", message: NETWORK_MESSAGE };
+}
+
+/**
+ * Classify a non-2xx response, given its status and parsed body, into a
+ * discriminated `ApiError`. Shared by the axios and fetch clients so every
+ * server error shape is read in one place.
+ */
+export function classifyResponse(status: number, data: unknown): ApiError {
   const issues = asValidationIssues(status, data);
   if (issues) {
     return {

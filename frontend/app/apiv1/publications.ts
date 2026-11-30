@@ -1,37 +1,15 @@
-import { http } from "@/apiv1/client";
-import { FieldName } from "@/hooks/use-edit-publication/fields";
-import { FieldError } from "@/hooks/use-edit-publication/types";
-import {
-  OrganizationV1,
-  PaginatedDraftsV1,
-  PaginatedResponseV1,
-  PublicationV1
-} from "@/types/v1";
-import { ValidationIssue } from "../api/errors";
+import { apiClient, unwrap } from "@/apiv1/client";
+import { PublicationV1, RequestV1, ResponseV1 } from "@/types/v1";
 
-export type DraftResponse = {
-  publication: PublicationV1;
-  // Omitted by the API when the draft is ready to publish.
-  validationErrors?: ValidationIssue[];
-};
+export type DraftResponse = Omit<
+  ResponseV1<"/publications/id/{id}/draft", "get">,
+  "publication"
+> & { publication: PublicationV1 };
+
 export async function getDraftById(id: string): Promise<DraftResponse> {
-  const response = await http.get<DraftResponse>(
-    `/publications/id/${id}/draft`
+  return unwrap(
+    apiClient.GET("/publications/id/{id}/draft", { params: { path: { id } } })
   );
-  return response.data;
-}
-
-export async function createPublication(
-  payload: Partial<PublicationV1>
-): Promise<{
-  publicationId: string;
-  slug: string;
-}> {
-  const res = await http.post<{
-    publicationId: string;
-    slug: string;
-  }>("/publications", payload);
-  return res.data;
 }
 
 /**
@@ -40,49 +18,68 @@ export async function createPublication(
  */
 export const SLUG_REPLACED_CODE = "slug_replaced";
 
-export type PatchResponseV1 = {
-  publication: PublicationV1;
-  applied: FieldName[];
-  rejected?: Partial<Record<FieldName, FieldError>>;
-  validationErrors: ValidationIssue[];
-};
+export type PatchRequestV1 = RequestV1<"/publications/id/{id}", "patch">;
+
+export type PatchResponseV1 = Omit<
+  ResponseV1<"/publications/id/{id}", "patch">,
+  "publication"
+> & { publication: PublicationV1 };
+
 export async function patchPublicationById(
   id: string,
-  body: Record<string, unknown>
+  body: PatchRequestV1
 ): Promise<PatchResponseV1> {
-  const response = await http.patch<PatchResponseV1>(
-    `/publications/id/${id}`,
-    body
+  return unwrap(
+    apiClient.PATCH("/publications/id/{id}", {
+      params: { path: { id } },
+      body
+    })
   );
-
-  return response.data;
 }
 
 export async function deleteDraft(publicationId: string): Promise<void> {
-  await http.delete(`/publications/id/${publicationId}/draft`);
+  await unwrap(
+    apiClient.DELETE("/publications/id/{id}/draft", {
+      params: { path: { id: publicationId } }
+    })
+  );
 }
+
+/** A summary of the version just published, not the whole publication. */
+export type PublishResponseV1 = ResponseV1<
+  "/publications/id/{id}/publish",
+  "post"
+>;
 
 export async function publishPublication(
   publicationId: string,
   note?: string | null
-): Promise<PublicationV1> {
-  const res = await http.post(`/publications/id/${publicationId}/publish`, {
-    note
-  });
-  res.data.id = res.data.publicationId;
-  return res.data;
+): Promise<PublishResponseV1> {
+  return unwrap(
+    apiClient.POST("/publications/id/{id}/publish", {
+      params: { path: { id: publicationId } },
+      body: { note }
+    })
+  );
 }
+
+/** A page of the user's drafts. */
+export type PaginatedDraftsV1 = ResponseV1<"/publications/drafts", "get">;
 
 // keep
 export async function myDrafts(params?: {
   page?: number;
   perPage?: number;
 }): Promise<PaginatedDraftsV1> {
-  const res = await http.get<PaginatedDraftsV1>("/publications/drafts", {
-    params
-  });
-  return res.data;
+  return unwrap(
+    apiClient.GET("/publications/drafts", { params: { query: params } })
+  );
 }
+
+export type CandidateOrgsResponseV1 = ResponseV1<
+  "/publications/id/{id}/candidate-orgs",
+  "get"
+>;
 
 /**
  * List organizations that can be attached to the given publication,
@@ -90,24 +87,25 @@ export async function myDrafts(params?: {
  */
 export async function getCandidateOrgs(
   publicationId: string
-): Promise<PaginatedResponseV1<OrganizationV1>> {
-  const res = await http.get<PaginatedResponseV1<OrganizationV1>>(
-    `/publications/id/${publicationId}/candidate-orgs`,
-    {}
+): Promise<CandidateOrgsResponseV1> {
+  return unwrap(
+    apiClient.GET("/publications/id/{id}/candidate-orgs", {
+      params: { path: { id: publicationId } }
+    })
   );
-  return res.data;
 }
 
-export type PostEditPublicationResponse = {
-  publicationId: string;
-  slug: string;
-  versionId: string;
-};
+export type PostEditPublicationResponse = ResponseV1<
+  "/publications/p/{slug}/draft",
+  "post"
+>;
+
 export async function postEditPublication(
-  publicationId: string
+  slug: string
 ): Promise<PostEditPublicationResponse> {
-  const res = await http.post<PostEditPublicationResponse>(
-    `/publications/p/${publicationId}/draft`
+  return unwrap(
+    apiClient.POST("/publications/p/{slug}/draft", {
+      params: { path: { slug } }
+    })
   );
-  return res.data;
 }

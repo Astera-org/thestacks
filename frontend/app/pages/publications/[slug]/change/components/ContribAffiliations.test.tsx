@@ -1,14 +1,14 @@
 import {
+  CandidateOrgV1,
   ContributorAffiliationV1,
-  OrganizationV1,
   OrgOnPubV1,
 } from "@/types/v1";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ContribAffiliations from "./ContribAffiliations";
 
-function org(id: string, name: string): OrganizationV1 {
-  return { id, name, slug: id, rorId: null, createdAt: "" };
+function org(id: string, name: string): CandidateOrgV1 {
+  return { id, name, slug: id, avatar: null, doiMintingEnabled: null };
 }
 
 const ORGS = [org("o1", "Arcadia Science"), org("o2", "Astera Institute")];
@@ -17,14 +17,14 @@ const ARCADIA: ContributorAffiliationV1 = {
   name: "Arcadia Science",
   slug: "o1",
   rorId: null,
-  avatar: undefined,
+  avatar: null,
 };
 
 function renderAffiliations(
   affiliations: ContributorAffiliationV1[] = [],
   props: {
     locked?: boolean;
-    candidateOrgs?: OrganizationV1[];
+    candidateOrgs?: CandidateOrgV1[];
     defaultOrgs?: OrgOnPubV1[];
   } = {}
 ) {
@@ -83,7 +83,12 @@ describe("ContribAffiliations", () => {
 
     expect(onChange).toHaveBeenCalledWith([
       ARCADIA,
-      expect.objectContaining({ orgId: "o2", name: "Astera Institute" }),
+      expect.objectContaining({
+        orgId: "o2",
+        name: "Astera Institute",
+        rorId: null,
+        avatar: null,
+      }),
     ]);
   });
 
@@ -110,7 +115,7 @@ describe("ContribAffiliations", () => {
   it("shows the pub's orgs as defaults, with an unclipped badge, when empty", () => {
     const longName = "Howard Hughes Medical Institute Janelia Research Campus";
     renderAffiliations([], {
-      defaultOrgs: [{ orgId: "o3", slug: "o3", name: longName }],
+      defaultOrgs: [{ orgId: "o3", slug: "o3", name: longName, avatar: null }],
     });
 
     expect(screen.queryByText("Select affiliations…")).toBeNull();
@@ -121,7 +126,9 @@ describe("ContribAffiliations", () => {
 
   it("hides the defaults once an affiliation is set", () => {
     renderAffiliations([ARCADIA], {
-      defaultOrgs: [{ orgId: "o2", slug: "o2", name: "Astera Institute" }],
+      defaultOrgs: [
+        { orgId: "o2", slug: "o2", name: "Astera Institute", avatar: null },
+      ],
     });
 
     expect(screen.queryByText("Default")).toBeNull();

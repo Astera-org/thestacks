@@ -4,6 +4,7 @@ import { FieldName } from "@/hooks/use-edit-publication/fields";
 import { CommitHandle, FieldError } from "@/hooks/use-edit-publication/types";
 import { PublicationV1 } from "@/types/v1";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { makePublicationV1 } from "@test/publication";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { AxiosError } from "axios";
 import type { ReactNode } from "react";
@@ -23,44 +24,6 @@ const { getDraftById, patchPublicationById } =
   await import("@/apiv1/publications");
 const mockedGetDraftById = vi.mocked(getDraftById);
 const mockedPatchPublicationById = vi.mocked(patchPublicationById);
-
-function makePublication(
-  overrides: Partial<PublicationV1> = {}
-): PublicationV1 {
-  return {
-    id: "1",
-    slug: "my-pub",
-    parentId: null,
-    templateId: null,
-    latestVersionId: null,
-    title: "Original Title",
-    subtitle: null,
-    abstract: "Abstract",
-    doi: null,
-    body: "Body",
-    versionDesc: null,
-    versionNumber: 1,
-    versionId: "1",
-    state: "DRAFT",
-    license: "CC BY",
-    createdAt: "2024-01-01T00:00:00.000Z",
-    updatedAt: null,
-    contributors: [],
-    references: [],
-    pdfUrl: null,
-    mediaAssets: [],
-    stats: {
-      sections: 1,
-      audio: 2,
-      images: 3,
-      videos: 4,
-      iframes: 5,
-      tables: 6,
-      citations: 7,
-    },
-    ...overrides,
-  };
-}
 
 function makeDraftResponse(publication: PublicationV1): DraftResponse {
   return { publication, validationErrors: [] };
@@ -106,7 +69,7 @@ afterEach(() => {
 describe("useEditPublication", () => {
   it("loads the server publication and reports a loaded status", async () => {
     mockedGetDraftById.mockResolvedValue(
-      makeDraftResponse(makePublication({ title: "Hello" }))
+      makeDraftResponse(makePublicationV1({ title: "Hello" }))
     );
 
     const { result } = renderEditPublication();
@@ -166,7 +129,7 @@ describe("useEditPublication", () => {
     expect(mockedGetDraftById).toHaveBeenCalledTimes(4);
 
     mockedGetDraftById.mockResolvedValue(
-      makeDraftResponse(makePublication({ title: "Back" }))
+      makeDraftResponse(makePublicationV1({ title: "Back" }))
     );
     act(() => {
       result.current.reload();
@@ -177,7 +140,7 @@ describe("useEditPublication", () => {
   });
 
   it("sends a committed change on flush and applies the server's response", async () => {
-    const original = makePublication({ title: "Original" });
+    const original = makePublicationV1({ title: "Original" });
     mockedGetDraftById.mockResolvedValue(makeDraftResponse(original));
     mockedPatchPublicationById.mockResolvedValue(
       makePatchResponse({ ...original, title: "Updated" })
@@ -205,7 +168,7 @@ describe("useEditPublication", () => {
   });
 
   it("scopes saving state and save times to the fields asked about", async () => {
-    const original = makePublication();
+    const original = makePublicationV1();
     mockedGetDraftById.mockResolvedValue(makeDraftResponse(original));
     mockedPatchPublicationById.mockResolvedValue(
       makePatchResponse({ ...original, title: "Updated" })
@@ -239,7 +202,7 @@ describe("useEditPublication", () => {
 
   it("treats a commit matching the current server value as a no-op", async () => {
     mockedGetDraftById.mockResolvedValue(
-      makeDraftResponse(makePublication({ title: "Same" }))
+      makeDraftResponse(makePublicationV1({ title: "Same" }))
     );
 
     const { result } = renderEditPublication();
@@ -270,7 +233,7 @@ describe("useEditPublication", () => {
   });
 
   it("cancels a still-queued edit that reverts to the server value before it flushes", async () => {
-    const original = makePublication({ title: "Original" });
+    const original = makePublicationV1({ title: "Original" });
     mockedGetDraftById.mockResolvedValue(makeDraftResponse(original));
 
     const { result } = renderEditPublication();
@@ -313,7 +276,9 @@ describe("useEditPublication", () => {
   });
 
   it("rejects an invalid value client-side without buffering or hitting the server", async () => {
-    mockedGetDraftById.mockResolvedValue(makeDraftResponse(makePublication()));
+    mockedGetDraftById.mockResolvedValue(
+      makeDraftResponse(makePublicationV1())
+    );
 
     const { result } = renderEditPublication();
     await waitUntilLoaded(result);
@@ -332,7 +297,7 @@ describe("useEditPublication", () => {
   });
 
   it("debounces rapid commits to the same field into a single flush", async () => {
-    const original = makePublication({ title: "Original" });
+    const original = makePublicationV1({ title: "Original" });
     mockedGetDraftById.mockResolvedValue(makeDraftResponse(original));
     mockedPatchPublicationById.mockResolvedValue(
       makePatchResponse({ ...original, title: "C" })
@@ -375,7 +340,9 @@ describe("useEditPublication", () => {
   });
 
   it("surfaces a conflict without retrying or re-flushing, and refetches the draft", async () => {
-    mockedGetDraftById.mockResolvedValue(makeDraftResponse(makePublication()));
+    mockedGetDraftById.mockResolvedValue(
+      makeDraftResponse(makePublicationV1())
+    );
     mockedPatchPublicationById.mockRejectedValue(new ConflictError(2));
 
     const { result } = renderEditPublication();
@@ -402,7 +369,9 @@ describe("useEditPublication", () => {
   });
 
   it("blocks the drain loop and records the transport error once retries are exhausted", async () => {
-    mockedGetDraftById.mockResolvedValue(makeDraftResponse(makePublication()));
+    mockedGetDraftById.mockResolvedValue(
+      makeDraftResponse(makePublicationV1())
+    );
     mockedPatchPublicationById.mockRejectedValue(new Error("network down"));
 
     const { result } = renderEditPublication();
@@ -434,13 +403,13 @@ describe("useEditPublication", () => {
     mockedGetDraftById.mockImplementation((id: string) =>
       Promise.resolve(
         makeDraftResponse(
-          makePublication({ id: id === "pub-1" ? "1" : "2", slug: id })
+          makePublicationV1({ id: id === "pub-1" ? "1" : "2", slug: id })
         )
       )
     );
     // The beacon goes through the authenticated API client, fire and forget.
     mockedPatchPublicationById.mockResolvedValue(
-      makePatchResponse(makePublication({ id: "1", slug: "pub-1" }))
+      makePatchResponse(makePublicationV1({ id: "1", slug: "pub-1" }))
     );
 
     const { result, rerender } = renderEditPublication("pub-1");
@@ -465,7 +434,7 @@ describe("useEditPublication", () => {
 
   it("records a field saved outside the PATCH when the draft has no validationErrors", async () => {
     // The API omits validationErrors for a draft that is ready to publish.
-    mockedGetDraftById.mockResolvedValue({ publication: makePublication() });
+    mockedGetDraftById.mockResolvedValue({ publication: makePublicationV1() });
 
     const { result, queryClient } = renderEditPublication();
     await waitUntilLoaded(result);
@@ -483,9 +452,9 @@ describe("useEditPublication", () => {
   describe("replaceFields", () => {
     it("drops unsaved edits to the fields, writes, then reloads the draft", async () => {
       mockedGetDraftById
-        .mockResolvedValueOnce(makeDraftResponse(makePublication()))
+        .mockResolvedValueOnce(makeDraftResponse(makePublicationV1()))
         .mockResolvedValueOnce(
-          makeDraftResponse(makePublication({ title: "Imported" }))
+          makeDraftResponse(makePublicationV1({ title: "Imported" }))
         );
       const write = vi.fn().mockResolvedValue("written");
 
@@ -510,7 +479,7 @@ describe("useEditPublication", () => {
     });
 
     it("waits for an autosave in flight before writing", async () => {
-      const original = makePublication();
+      const original = makePublicationV1();
       mockedGetDraftById.mockResolvedValue(makeDraftResponse(original));
       let finishPatch: (response: PatchResponseV1) => void = () => {};
       mockedPatchPublicationById.mockReturnValue(
@@ -547,7 +516,7 @@ describe("useEditPublication", () => {
     });
 
     it("queues the dropped edits again if the write fails", async () => {
-      const original = makePublication();
+      const original = makePublicationV1();
       mockedGetDraftById.mockResolvedValue(makeDraftResponse(original));
       mockedPatchPublicationById.mockResolvedValue(
         makePatchResponse({ ...original, title: "Typed" })

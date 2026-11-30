@@ -14,7 +14,8 @@ export function getSubtitleTextLength(subtitle: string | null | undefined) {
 const VERSION_DESC_MIN_LEN = 5;
 
 const contributorInBylineSchema = z.object({
-  inByline: z.union([z.boolean(), z.number()])
+  // The v1 response allows null, which counts as not in the byline.
+  inByline: z.union([z.boolean(), z.number()]).nullable()
 });
 const BYLINE_ISSUE = {
   message: "At least one contributor must be in the byline",

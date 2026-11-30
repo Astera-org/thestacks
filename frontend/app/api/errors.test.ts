@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   classifyError,
   issueMessages,
+  issuePath,
   namespaceIssueMessage,
   RequestError,
   type ValidationIssue
@@ -357,7 +358,10 @@ describe("namespaceIssueMessage", () => {
   });
 });
 
-function issue(path: PropertyKey[], message: string): ValidationIssue {
+function issue(
+  path: ValidationIssue["path"],
+  message: string
+): ValidationIssue {
   return { path, message };
 }
 
@@ -443,5 +447,15 @@ describe("issueMessages", () => {
 
   it("should return an empty array for an empty issues list", () => {
     expect(issueMessages([], ["title"])).toEqual([]);
+  });
+});
+
+describe("issuePath", () => {
+  it("keeps string and number keys and turns symbols into strings", () => {
+    expect(issuePath(["contributors", 2, Symbol("role")])).toEqual([
+      "contributors",
+      2,
+      "Symbol(role)"
+    ]);
   });
 });

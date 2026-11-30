@@ -89,6 +89,23 @@ describe("buildPublishSchema subjects", () => {
   });
 });
 
+describe("buildPublishSchema byline", () => {
+  it("accepts a contributor with a null inByline next to a byline author", () => {
+    expect(
+      publishIssues({ contributors: [{ inByline: true }, { inByline: null }] })
+    ).toEqual([]);
+  });
+
+  it("counts a null inByline as not in the byline", () => {
+    expect(publishIssues({ contributors: [{ inByline: null }] })).toEqual([
+      {
+        path: ["contributors"],
+        message: "At least one contributor must be in the byline"
+      }
+    ]);
+  });
+});
+
 describe("getSubtitleTextLength", () => {
   it("counts the text without markdown", () => {
     expect(getSubtitleTextLength("A _very_ **bold** claim")).toBe(

@@ -170,6 +170,7 @@ describe("FullEditorModal import diagnostics", () => {
       status: "completed",
       url,
       error: null,
+      source: { type: "url", url: "https://example.com/doc-image.png" },
     };
     const content = `# Title\n\n${image(url)}\n:::\n\nAfter.`;
     render(editorWith(content, [movedImage], [upload]));

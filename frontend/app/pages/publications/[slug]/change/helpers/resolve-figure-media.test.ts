@@ -18,6 +18,7 @@ function upload(
     status,
     url,
     error: null,
+    source: { type: "url", url: `https://example.com/${n}.png` },
   };
 }
 
