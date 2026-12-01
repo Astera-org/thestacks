@@ -115,3 +115,9 @@ export type CandidateOrgV1 = ResponseV1<
   "/publications/id/{id}/candidate-orgs",
   "get"
 >["items"][number];
+
+/** User authentication sessions */
+export type UserSessionV1 = ResponseV1<
+  "/users/me/sessions",
+  "get"
+>["items"][number];

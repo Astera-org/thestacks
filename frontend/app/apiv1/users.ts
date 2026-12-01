@@ -12,3 +12,14 @@ export async function searchUsers(
 ): Promise<SearchUsersResponseV1> {
   return unwrap(apiClient.GET("/users", { params: { query: { q: term } } }));
 }
+
+export async function getUserSessions() {
+  const data = unwrap(apiClient.GET("/users/me/sessions"));
+  return data;
+}
+
+export async function revokeUserSession(sessionId: string): Promise<void> {
+  await apiClient.DELETE("/users/me/sessions/{id}", {
+    params: { path: { id: sessionId } }
+  });
+}

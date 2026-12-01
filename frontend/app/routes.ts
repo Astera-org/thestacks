@@ -6,6 +6,7 @@ const routes = [
   route("register", "./pages/register/index.tsx"),
   route("forgot-password", "./pages/forgot-password/index.tsx"),
   route("reset-password", "./pages/reset-password/index.tsx"),
+  route("reauthenticate", "./pages/reauthenticate/index.tsx"),
 
   // Home.
   index("./pages/(home)/index.tsx"),

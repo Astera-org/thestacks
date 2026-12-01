@@ -2,6 +2,7 @@ import type { AxiosError } from "axios";
 import { describe, expect, it } from "vitest";
 import {
   classifyError,
+  isForbidden,
   issueMessages,
   issuePath,
   namespaceIssueMessage,
@@ -457,5 +458,29 @@ describe("issuePath", () => {
       2,
       "Symbol(role)"
     ]);
+  });
+});
+
+describe("isForbidden", () => {
+  const requestError = (status?: number) => {
+    const cause = makeAxiosError(
+      status === undefined ? undefined : { status, data: {} }
+    );
+    return new RequestError(classifyError(cause), cause);
+  };
+
+  it("should be true for a 403 RequestError", () => {
+    expect(isForbidden(requestError(403))).toBe(true);
+  });
+
+  it("should be false for other statuses and network errors", () => {
+    expect(isForbidden(requestError(401))).toBe(false);
+    expect(isForbidden(requestError(500))).toBe(false);
+    expect(isForbidden(requestError())).toBe(false);
+  });
+
+  it("should be false for non-RequestError values", () => {
+    expect(isForbidden(new Error("403"))).toBe(false);
+    expect(isForbidden(null)).toBe(false);
   });
 });

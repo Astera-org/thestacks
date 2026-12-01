@@ -16,7 +16,8 @@ const AUTH_PATHS = new Set([
   "/login",
   "/register",
   "/forgot-password",
-  "/reset-password"
+  "/reset-password",
+  "/reauthenticate"
 ]);
 
 function normalizePathname(pathname: string) {

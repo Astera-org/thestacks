@@ -2,19 +2,21 @@ import AccountSettingsForm from "@/components/settings/AccountSettingsForm";
 import NotificationSettingsForm from "@/components/settings/NotificationSettingsForm";
 import PasswordChangeForm from "@/components/settings/PasswordChangeForm";
 import ProfileSettingsForm from "@/components/settings/ProfileSettingsForm";
+import SettingsSessions from "@/components/settings/SettingsSessions";
 import useAppNavigate from "@/hooks/useAppNavigate";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import { useMemo } from "react";
 import { useLocation } from "react-router";
 
-type View = "account" | "profile" | "notifications" | "password";
+type View = "account" | "profile" | "notifications" | "password" | "sessions";
 
 const VIEWS: { value: View; label: string }[] = [
   { value: "account", label: "Account" },
   { value: "profile", label: "Profile information" },
   { value: "notifications", label: "Notifications" },
-  { value: "password", label: "Password" }
+  { value: "password", label: "Password" },
+  { value: "sessions", label: "Sessions" }
 ];
 
 export default function AccountSettingsPage() {
@@ -90,8 +92,10 @@ export default function AccountSettingsPage() {
             <NotificationSettingsForm
               unsubscribedType={location.state?.unsubscribedType}
             />
-          ) : (
+          ) : view === "password" ? (
             <PasswordChangeForm />
+          ) : (
+            <SettingsSessions />
           )}
         </div>
       </div>

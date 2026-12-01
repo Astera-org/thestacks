@@ -19,6 +19,16 @@ export async function login(
   return { user: meRes.data.user };
 }
 
+/** Re-confirms the password to unlock sensitive actions for this session. */
+export async function elevate(password: string): Promise<void> {
+  const { error } = await authClient.$fetch("/elevate-session", {
+    method: "POST",
+    body: { password }
+  });
+  if (error)
+    throw new Error(getAuthErrorMessage(error, "Reauthorization failed"));
+}
+
 export type RegisterResult =
   | { verificationRequired: false; user: User }
   | { verificationRequired: true; email: string };

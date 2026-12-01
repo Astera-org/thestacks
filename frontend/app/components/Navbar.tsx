@@ -1,4 +1,3 @@
-import { logout as apiLogout } from "@/api/auth";
 import { getAllUserNotifications } from "@/api/notifications";
 import { ContactUsModal } from "@/components/ContactUsModal";
 import { ArrowUpIcon } from "@/components/icons";
@@ -47,9 +46,8 @@ export default function Navbar() {
 
   const handleLogOut = useCallback(async () => {
     try {
-      await apiLogout();
+      await logout();
     } finally {
-      logout();
       window.location.replace("/");
     }
   }, [logout]);

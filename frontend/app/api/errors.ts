@@ -155,6 +155,18 @@ export function classifyResponse(status: number, data: unknown): ApiError {
 }
 
 /**
+ * True for a 403 from the `http` client. Accepts `unknown` so it can be used
+ * directly on caught errors and React Query's `error`.
+ */
+export function isForbidden(error: unknown): boolean {
+  return (
+    error instanceof RequestError &&
+    error.apiError.kind === "http" &&
+    error.apiError.status === StatusCodes.FORBIDDEN
+  );
+}
+
+/**
  * Find the message for a given top-level field (i.e. an issue whose `path`
  * starts with it) among a set of validation issues — so a component can
  * render an error next to the input it belongs to instead of a toast.
