@@ -12,7 +12,6 @@ import { useEditPublication } from "@/hooks/useEditPublication";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@uidotdev/usehooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import type { Route } from "./+types/index";
 import ChangePageHeader from "./components/ChangePageHeader";
 import ContentSection from "./components/ContentSection";
@@ -187,30 +186,20 @@ export default function ChangePublicationPage({
     retry: false,
   });
 
-  const publishMutation = useMutation<
-    PublishResponseV1 | undefined,
-    Error,
-    string | null
-  >({
+  const publishMutation = useMutation<PublishResponseV1, Error, string | null>({
     mutationFn: async (note: string | null) => {
       if (!publication?.slug) {
         throw new Error("Publication not loaded yet.");
       }
       setPublishError(null);
-      const pub = await publishPublication(publication.id, note);
-      if (pub.state === "PUBLISHED") {
-        return pub;
-      }
-      const error = "Unexpected error when publishing";
-      toast.error(error);
-      throw new Error(error);
+      return publishPublication(publication.id, note);
     },
     onSuccess: (pub) => {
       // Full page load, not a client-side navigate: if the publication route's
       // module fails to load (stale chunks after a deploy, or Vite re-optimizing
       // deps in dev), React Router reloads the *current* URL, and this page's
       // draft no longer exists once it has been released.
-      window.location.replace(`/publications/${pub!.slug}`);
+      window.location.replace(`/publications/${pub.slug}`);
     },
     onError: (err) => {
       if (err instanceof RequestError) {

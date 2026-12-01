@@ -100,7 +100,7 @@ export const AddContribRow = forwardRef<
             disabled={disabled}
             inputClassName="text-body-30 md:text-body-20 placeholder:text-carbon-400"
             inputContainerClassName="h-11 rounded-lg border-gray-blue-900/10 bg-gray-200 hover:border-gray-blue-900/35 focus-within:border-gray-blue-900/35"
-            searchFunction={async (value) => (await searchUsers(value))?.items}
+            searchFunction={async (value) => (await searchUsers(value)).items}
             selectedButtonClassName={SELECTED_USER_BUTTON_CLASS_NAME}
             onSelect={(user) => {
               setSelectedUser(user);

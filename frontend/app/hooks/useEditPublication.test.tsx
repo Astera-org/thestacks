@@ -6,7 +6,6 @@ import { PublicationV1 } from "@/types/v1";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { makePublicationV1 } from "@test/publication";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { AxiosError } from "axios";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConflictError } from "./use-edit-publication/conflict-error";
@@ -84,7 +83,7 @@ describe("useEditPublication", () => {
     mockedGetDraftById.mockRejectedValue(
       new RequestError(
         { kind: "http", status: 403, message: "Permission denied" },
-        new AxiosError("Request failed with status code 403")
+        { response: new Response(null, { status: 403 }) }
       )
     );
 
@@ -100,7 +99,7 @@ describe("useEditPublication", () => {
     mockedGetDraftById.mockRejectedValue(
       new RequestError(
         { kind: "http", status: 404, message: "No draft found" },
-        new AxiosError("Request failed with status code 404")
+        { response: new Response(null, { status: 404 }) }
       )
     );
 
@@ -115,7 +114,7 @@ describe("useEditPublication", () => {
     mockedGetDraftById.mockRejectedValue(
       new RequestError(
         { kind: "http", status: 500, message: "Internal Server Error" },
-        new AxiosError("Request failed with status code 500")
+        { response: new Response(null, { status: 500 }) }
       )
     );
 

@@ -424,7 +424,11 @@ describe("Release after a failed self-managed save, then a managed mint", () => 
 
   beforeEach(() => {
     vi.mocked(mintDoi).mockResolvedValue(MINTED);
-    vi.mocked(getDoi).mockResolvedValue(null);
+    vi.mocked(getDoi).mockResolvedValue({
+      doi: "10.83972/minted",
+      prefix: "10.83972",
+      suffix: "minted",
+    });
   });
 
   it("is allowed once the minted DOI supersedes the failed save", async () => {
@@ -528,7 +532,11 @@ describe("DoiRow minting a DOI while an autosave is in flight", () => {
       doi: "10.83972/minted",
       versionDoi: "10.83972/minted.v1",
     });
-    vi.mocked(getDoi).mockResolvedValue(null);
+    vi.mocked(getDoi).mockResolvedValue({
+      doi: "10.83972/minted",
+      prefix: "10.83972",
+      suffix: "minted",
+    });
     // The autosave read the publication before the mint, so its response
     // has no DOI. It finishes only when the test says so.
     let finishPatch!: (response: PatchResponseV1) => void;

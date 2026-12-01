@@ -64,8 +64,6 @@ export type MediaAssetV1 = GeneratedPublication["mediaAssets"][number];
 /** A DataCite subject sent with the pub's DOI metadata. */
 export type DoiMetadataSubjectV1 = GeneratedPublication["subjects"][number];
 
-export type VersionInfoV1 = GeneratedPublication["versions"][number];
-
 type GeneratedImportDocument = NonNullable<
   GeneratedPublication["importDocument"]
 >;

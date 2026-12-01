@@ -61,7 +61,7 @@ const throwRequestErrors: Middleware = {
   }
 };
 
-export interface ApiClientOptions {
+interface ApiClientOptions {
   /** Defaults to the v1 API, same-origin in the browser and direct in SSR. */
   baseUrl?: string;
   /** Defaults to the global fetch, looked up per request. */

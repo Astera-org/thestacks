@@ -17,7 +17,7 @@ import {
 } from "@/hooks/use-edit-publication/types";
 import { buildPublishSchema } from "@/lib/validators/publications/publish";
 import useDoiSaveStore, { type DoiSaveStatus } from "@/store/doiSaveStore";
-import { ImportDocumentV1, PublicationV1, VersionInfoV1 } from "@/types/v1";
+import { ImportDocumentV1, PublicationV1 } from "@/types/v1";
 import {
   onlineManager,
   type QueryClient,
@@ -685,28 +685,18 @@ export function useEditPublication(publicationId: string): UseEditPublication {
 
     if (publication.importDocument) return publication.importDocument;
 
-    const versionsWithImportDocument =
-      publication.versions?.filter(
-        (v) => v.importDocument != null && v.versionNumber != undefined
-      ) ?? [];
-    const latestPreviousVersion: VersionInfoV1 | undefined =
-      versionsWithImportDocument.sort(
-        (vA, vB) => vB.versionNumber - vA.versionNumber
-      )[0];
-
-    if (
-      latestPreviousVersion == undefined ||
-      latestPreviousVersion.importDocument == null
-    )
-      return null;
+    const previous = publication.versions
+      ?.filter((v) => v.importDocument != null)
+      .sort((a, b) => b.versionNumber - a.versionNumber)[0];
+    if (!previous?.importDocument) return null;
 
     return {
-      ...latestPreviousVersion.importDocument,
+      ...previous.importDocument,
       id: null,
       diagnostics: null,
       // Edits are tracked per draft; a previous version's edits don't apply here.
       editedFields: null,
-      publicationVersionNumber: latestPreviousVersion.versionNumber,
+      publicationVersionNumber: previous.versionNumber,
     };
   }, [publication]);
 

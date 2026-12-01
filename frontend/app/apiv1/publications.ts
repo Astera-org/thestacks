@@ -1,4 +1,5 @@
 import { apiClient, unwrap } from "@/apiv1/client";
+import type { paths } from "@/apiv1/v1";
 import { PublicationV1, RequestV1, ResponseV1 } from "@/types/v1";
 
 export type DraftResponse = Omit<
@@ -66,11 +67,9 @@ export async function publishPublication(
 /** A page of the user's drafts. */
 export type PaginatedDraftsV1 = ResponseV1<"/publications/drafts", "get">;
 
-// keep
-export async function myDrafts(params?: {
-  page?: number;
-  perPage?: number;
-}): Promise<PaginatedDraftsV1> {
+export async function myDrafts(
+  params?: paths["/publications/drafts"]["get"]["parameters"]["query"]
+): Promise<PaginatedDraftsV1> {
   return unwrap(
     apiClient.GET("/publications/drafts", { params: { query: params } })
   );
@@ -95,7 +94,7 @@ export async function getCandidateOrgs(
   );
 }
 
-export type PostEditPublicationResponse = ResponseV1<
+type PostEditPublicationResponse = ResponseV1<
   "/publications/p/{slug}/draft",
   "post"
 >;

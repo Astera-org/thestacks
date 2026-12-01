@@ -1,5 +1,4 @@
 import { apiClient, unwrap } from "@/apiv1/client";
-import { DoiAttributes } from "@/types/datacite";
 import { ResponseV1 } from "@/types/v1";
 
 export type MintDoiResponse = ResponseV1<"/publications/id/{id}/doi", "post">;
@@ -23,7 +22,9 @@ export async function saveSelfManagedDoi(
   );
 }
 
-export async function getDoi(idStr: string): Promise<DoiAttributes | null> {
+export async function getDoi(
+  idStr: string
+): Promise<ResponseV1<"/publications/id/{id}/doi", "get">> {
   return unwrap(
     apiClient.GET("/publications/id/{id}/doi", {
       params: { path: { id: idStr } }
