@@ -10,19 +10,19 @@
   ],
   "type": "module",
   "scripts": {
-    "clear": "rm -rf build .react-router",
     "build": "react-router build",
+    "clear": "rm -rf build .react-router",
     "dev": "react-router dev",
     "dev:network": "react-router dev --host",
-    "start": "react-router-serve ./build/server/index.js",
-    "format:check": "prettier --check .",
     "format": "prettier --write . --log-level=warn",
-    "lint": "react-router typegen && eslint",
-    "typecheck": "react-router typegen && tsc",
-    "test": "vitest run --config vitest.config.ts",
+    "format:check": "prettier --check .",
     "generate:api": "node scripts/generate-api.ts",
+    "lint": "react-router typegen && eslint",
     "precommit": "pnpm run typecheck && pnpm run lint && pnpm run format:check",
-    "prepare": "node -e \"if (process.env.CI) process.exit(0); const { spawnSync } = require('child_process'); const r = spawnSync('lefthook', ['install'], { stdio: 'inherit', shell: true }); process.exit(r.status === null ? 1 : r.status);\""
+    "prepare": "node -e \"if (process.env.CI) process.exit(0); const { spawnSync } = require('child_process'); const r = spawnSync('lefthook', ['install'], { stdio: 'inherit', shell: true }); process.exit(r.status === null ? 1 : r.status);\"",
+    "start": "react-router-serve ./build/server/index.js",
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
     "@citation-js/core": "^0.9.0",
@@ -144,6 +144,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^9.39.2",
     "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-package-json": "^1.14.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
@@ -162,6 +163,6 @@
     "vitest": "^5.1.0"
   },
   "engines": {
-    "node": "^24.x"
+    "node": "^24.15.0"
   }
 }

@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import jsxA11y from "eslint-plugin-jsx-a11y";
+import packageJson from "eslint-plugin-package-json";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import { Config, defineConfig } from "eslint/config";
@@ -72,6 +73,7 @@ export default defineConfig([
   { ignores: ["dist", "build", ".react-router"] },
   js.configs.recommended,
   tseslint.configs.recommended,
+  packageJson.configs.recommended,
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
