@@ -95,7 +95,7 @@ We're excited to see where the road takes us, and we hope you'll follow along.
 ### Can I publish on The Stacks?
 
 Not yet.
-The Stacks isn't open to external submissions.
+Anyone can read and comment, but The Stacks isn't open to external submissions.
 It hosts work produced by the Astera Institute (which owns and operates the platform), as well as parent, sister, and affiliated organizations.
 
 :::{tip} Interested in becoming an affiliate?
@@ -171,3 +171,4 @@ As we learn more, we promise to share updates with our community publicly!
 ### How do I get help?
 
 If you run into technical issues or have questions about using The Stacks, reach the team at [support@thestacks.org](mailto:support@thestacks.org).
+See the [documentation](https://docs.thestacks.org) for guides, and report bugs as issues on [GitHub](https://github.com/Astera-org/thestacks/issues).
