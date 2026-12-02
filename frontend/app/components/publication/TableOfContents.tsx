@@ -1,5 +1,4 @@
 import { ArrowUpIcon, ChatBubbleIcon } from "@/components/icons";
-import MarkdownRenderer from "@/components/MarkdownRenderer";
 import CiteButton from "@/components/publication/CiteButton";
 import DownloadPDFButton from "@/components/publication/DownloadPDFButton";
 import ExportToMdButton from "@/components/publication/ExportToMdButton";
@@ -9,10 +8,14 @@ import Tooltip from "@/components/stacks-ui/Tooltip";
 import useAppNavigate from "@/hooks/useAppNavigate";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useHideOnScrollDown } from "@/hooks/useHideOnScrollDown";
+import { markdownToAnchorSafeHtmlSync } from "@/lib/markdown";
 import { publicationUrls } from "@/lib/publications";
 import { cn } from "@/lib/utils";
 import type { Heading, Publication } from "@/types";
+import { remarkDemathifyAccidents } from "@thestacks/myst-renderer";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
 
 // Ordered to match the sections as they appear under the article body.
 const quickLinks = [
@@ -70,6 +73,28 @@ interface HeadingNode {
   children: HeadingNode[];
 }
 
+/** `$…$` math as the body renders it (MystRenderer). */
+const HEADING_MATH = {
+  remark: [remarkMath, remarkDemathifyAccidents],
+  rehype: [rehypeKatex]
+};
+
+/** A heading's leading ordered list marker, as in "1. Introduction". */
+const ORDERED_LIST_MARKER = /^( {0,3}\d{1,9})([.)])(?=[ \t]|$)/;
+
+/** Escapes list markers, so "1. Introduction" doesn't become a list. */
+function HeadingText({ markdown }: { markdown: string }) {
+  const html = useMemo(
+    () =>
+      markdownToAnchorSafeHtmlSync(
+        markdown.replace(ORDERED_LIST_MARKER, "$1\\$2"),
+        HEADING_MATH
+      ),
+    [markdown]
+  );
+  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
 interface HeadingNodeProps {
   node: HeadingNode;
   isExpanded: boolean;
@@ -86,7 +111,7 @@ function HeadingNode(props: HeadingNodeProps) {
   const hasChildren = heading.hasChildren && children.length > 0;
 
   const linkClassName = cn(
-    "group text-caption-40 md:text-fg-strong ps-3 font-normal text-fg-inverted transition-colors hover:underline [&_b]:font-normal [&_strong]:font-normal [&>div]:min-w-0 [&>div]:flex-1 [&_p]:truncate",
+    "group text-caption-40 md:text-fg-strong ps-3 font-normal text-fg-inverted transition-colors hover:underline [&_b]:font-normal [&_strong]:font-normal [&>div]:min-w-0 [&>div]:flex-1 [&_p]:truncate [&_.katex]:text-[1em]",
     isActive && "underline"
   );
 
@@ -103,7 +128,7 @@ function HeadingNode(props: HeadingNodeProps) {
             onHeadingClick?.(heading.id);
           }}
         >
-          <MarkdownRenderer markdown={heading.text} isAnchorChild />
+          <HeadingText markdown={heading.text} />
         </a>
       </li>
     );
@@ -124,7 +149,7 @@ function HeadingNode(props: HeadingNodeProps) {
             onHeadingClick?.(heading.id);
           }}
         >
-          <MarkdownRenderer markdown={heading.text} isAnchorChild />
+          <HeadingText markdown={heading.text} />
         </a>
         <button
           type="button"

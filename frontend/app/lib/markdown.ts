@@ -9,7 +9,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import remarkStringify from "remark-stringify";
 import stripMarkdown from "strip-markdown";
-import { unified } from "unified";
+import { unified, type PluggableList } from "unified";
 import toString from "unist-util-to-string-with-nodes";
 import { SKIP, visit } from "unist-util-visit";
 
@@ -32,12 +32,20 @@ export function markdownToHtmlSync(markdown: string) {
   return result.toString();
 }
 
-function markdownToAnchorSafeHtmlPipeline() {
+/** Caller-supplied plugins, so pages using this module don't all load KaTeX. */
+interface AnchorSafePlugins {
+  remark: PluggableList;
+  rehype: PluggableList;
+}
+
+function markdownToAnchorSafeHtmlPipeline(plugins?: AnchorSafePlugins) {
   return unified()
     .use(remarkParse)
     .use(remarkGfm)
+    .use(plugins?.remark ?? [])
     .use(stripMarkdown, { keep: ["emphasis", "strong", "text"] })
     .use(remarkRehype)
+    .use(plugins?.rehype ?? [])
     .use(rehypeStringify);
 }
 /**
@@ -55,8 +63,12 @@ export async function markdownToAnchorSafeHtml(markdown: string) {
  * @param markdown Synchronously return an HTML string that can be the child of an anchor.
  * @returns
  */
-export function markdownToAnchorSafeHtmlSync(markdown: string) {
-  const result = markdownToAnchorSafeHtmlPipeline().processSync(markdown);
+export function markdownToAnchorSafeHtmlSync(
+  markdown: string,
+  plugins?: AnchorSafePlugins
+) {
+  const result =
+    markdownToAnchorSafeHtmlPipeline(plugins).processSync(markdown);
   return result.toString();
 }
 
