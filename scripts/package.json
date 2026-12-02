@@ -10,7 +10,8 @@
     "format": "prettier --write . --log-level=warn",
     "typecheck": "tsc --noEmit",
     "precommit": "pnpm run format:check && pnpm run typecheck",
-    "compare-render": "tsx compare-render.ts"
+    "compare-render": "tsx compare-render.ts",
+    "create-pub": "tsx create-pub.ts"
   },
   "devDependencies": {
     "@types/pngjs": "^6.0.5",

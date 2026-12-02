@@ -31,6 +31,13 @@ import pixelmatch from "pixelmatch";
 import { chromium, type Browser, type Page } from "playwright";
 import { PNG } from "pngjs";
 import { DATA_DIR } from "@/constants";
+import {
+  bypassHeaders,
+  defineNameHelper,
+  isLocal,
+  routeBypass,
+  toOrigin,
+} from "@/lib/browser";
 
 dotenv.config({ quiet: true });
 
@@ -99,21 +106,6 @@ function usage(): never {
   process.exit(2);
 }
 
-function isLocal(origin: string): boolean {
-  const { hostname } = new URL(origin);
-  return hostname === "localhost" || hostname === "127.0.0.1";
-}
-
-/** Accepts `localhost:3000` or `my-preview.vercel.app` as well as full URLs. */
-function toOrigin(input: string): string {
-  const withScheme = /^https?:\/\//.test(input)
-    ? input
-    : /^(localhost|127\.0\.0\.1)\b/.test(input)
-      ? `http://${input}`
-      : `https://${input}`;
-  return new URL(withScheme).origin;
-}
-
 function parseOptions(): Options {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -136,13 +128,12 @@ function parseOptions(): Options {
   };
 }
 
+/** Bypass headers go to the deployment only, never to production. */
 function headersFor(
   origin: string,
   deployOrigin: string,
 ): Record<string, string> {
-  const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-  if (!secret || origin !== deployOrigin || isLocal(origin)) return {};
-  return { "x-vercel-protection-bypass": secret };
+  return origin === deployOrigin ? bypassHeaders(origin) : {};
 }
 
 function publicationPath({ slug, version }: Options): string {
@@ -330,32 +321,8 @@ async function render(
     reducedMotion: "reduce",
     serviceWorkers: "block",
   });
-  const bypassHeaders = headersFor(origin, options.deployOrigin);
-  if (Object.keys(bypassHeaders).length > 0) {
-    await context.route("**/*", async (route) => {
-      const request = route.request();
-      if (new URL(request.url()).origin !== options.deployOrigin) {
-        await route.continue();
-        return;
-      }
-      // route.continue headers also follow cross-origin redirects. Fetch one
-      // hop and fulfill it so the browser routes each redirect independently.
-      const response = await route.fetch({
-        headers: {
-          ...request.headers(),
-          ...bypassHeaders,
-          // Lets the browser keep the bypass in a cookie. Vercel answers with a
-          // 307 that sets it, which the browser follows but a plain fetch can't.
-          "x-vercel-set-bypass-cookie": "true",
-        },
-        maxRedirects: 0,
-      });
-      await route.fulfill({ response });
-    });
-  }
-  // tsx compiles with esbuild's keepNames, which wraps functions passed to
-  // page.evaluate in a `__name` helper that doesn't exist in the browser.
-  await context.addInitScript("globalThis.__name = (fn) => fn;");
+  if (origin === options.deployOrigin) await routeBypass(context, origin);
+  await defineNameHelper(context);
   const page = await context.newPage();
   await page.clock.setFixedTime(FIXED_TIME);
 
