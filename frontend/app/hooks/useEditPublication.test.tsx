@@ -2,6 +2,7 @@ import { RequestError } from "@/api/errors";
 import { DraftResponse, PatchResponseV1 } from "@/apiv1/publications";
 import { FieldName } from "@/hooks/use-edit-publication/fields";
 import { CommitHandle, FieldError } from "@/hooks/use-edit-publication/types";
+import { FOS_SUBJECT_SCHEME } from "@/lib/fos-subjects";
 import { PublicationV1 } from "@/types/v1";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { makePublicationV1 } from "@test/publication";
@@ -445,7 +446,83 @@ describe("useEditPublication", () => {
     await waitFor(() =>
       expect(result.current.publication?.doi).toBe("10.1234/abcd")
     );
-    expect(result.current.fieldErrors).toEqual([]);
+    expect(
+      result.current.fieldErrors.filter((i) => i.path[0] === "doi")
+    ).toEqual([]);
+  });
+
+  describe("fieldErrors", () => {
+    // Passes the client's publish check, so only the issues a test adds show.
+    const publishable = {
+      contributors: [{ inByline: true }] as PublicationV1["contributors"],
+      subjects: [{ subject: "Biology", subjectScheme: FOS_SUBJECT_SCHEME }],
+    };
+    const mediaWarning = {
+      code: "media_deferred",
+      path: ["media", 0, "https://drive.google.com/x"],
+      message: "Copied on submit",
+      severity: "warning" as const,
+    };
+    // The rule the client also checks, reported by the server.
+    const serverBylineError = {
+      code: "byline_empty",
+      path: ["contributors"],
+      message: "At least one contributor must be in the byline",
+    };
+
+    it("merges server and client issues, listing a shared problem once", async () => {
+      mockedGetDraftById.mockResolvedValue({
+        publication: makePublicationV1({ title: "", contributors: [] }),
+        validationErrors: [mediaWarning, serverBylineError],
+      });
+
+      const { result } = renderEditPublication();
+      await waitUntilLoaded(result);
+
+      const issues = result.current.fieldErrors;
+      expect(issues).toContainEqual(mediaWarning);
+      expect(issues.filter((i) => i.path[0] === "contributors")).toEqual([
+        serverBylineError,
+      ]);
+      expect(issues.some((i) => i.path[0] === "title")).toBe(true);
+      expect(result.current.validatePublication()).toBe(false);
+    });
+
+    it("clears a client error as soon as the field is fixed", async () => {
+      mockedGetDraftById.mockResolvedValue(
+        makeDraftResponse(makePublicationV1({ ...publishable, title: "" }))
+      );
+      const hasTitleError = () =>
+        result.current.fieldErrors.some((i) => i.path[0] === "title");
+
+      const { result } = renderEditPublication();
+      await waitUntilLoaded(result);
+      expect(hasTitleError()).toBe(true);
+
+      act(() => {
+        result.current.commit("title", "A title");
+      });
+
+      expect(hasTitleError()).toBe(false);
+    });
+
+    it("replaces the server's issues with those a rejected publish returns", async () => {
+      mockedGetDraftById.mockResolvedValue({
+        publication: makePublicationV1(publishable),
+        validationErrors: [mediaWarning],
+      });
+
+      const { result } = renderEditPublication();
+      await waitUntilLoaded(result);
+
+      act(() => {
+        result.current.setPublishIssues([serverBylineError]);
+      });
+
+      await waitFor(() =>
+        expect(result.current.fieldErrors).toEqual([serverBylineError])
+      );
+    });
   });
 
   describe("replaceFields", () => {

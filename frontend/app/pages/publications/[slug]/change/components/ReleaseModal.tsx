@@ -1,4 +1,4 @@
-import { ValidationIssue } from "@/api/errors";
+import { isWarning, ValidationIssue } from "@/api/errors";
 import { PublishResponseV1 } from "@/apiv1/publications";
 import ArrowRightIcon from "@/components/icons/ArrowRight";
 import Button from "@/components/stacks-ui/Button";
@@ -7,6 +7,7 @@ import Dialog from "@/components/stacks-ui/Dialog";
 import Textarea from "@/components/stacks-ui/Textarea";
 import { Commit } from "@/hooks/use-edit-publication/types";
 import { markdownToTextSync } from "@/lib/markdown";
+import { not } from "@/lib/utils/not";
 import { UseMutationResult } from "@tanstack/react-query";
 import { useState } from "react";
 import FieldError from "./FieldError";
@@ -45,10 +46,9 @@ export default function ReleaseModal({
     setAuthorsConsented(false);
     onClose();
   };
+  const blockingErrors = fieldErrors?.filter(not(isWarning)) ?? [];
   const isReleaseDisabled =
-    publishMutation.isPending ||
-    (fieldErrors?.length ?? 0) > 0 ||
-    !authorsConsented;
+    publishMutation.isPending || blockingErrors.length > 0 || !authorsConsented;
   const isPreviouslyPublished = versionNumber != null && versionNumber > 1;
   const kicker = isPreviouslyPublished
     ? "Releasing a new version"
@@ -145,22 +145,21 @@ export default function ReleaseModal({
         onChange={(e) => onCommit("versionDesc", e.target.value)}
       />
       <div>
-        {error &&
-          (!(fieldErrors && fieldErrors.length > 0) || publishError) && (
-            <div className="my-2 rounded-lg bg-gray-200 p-3.5">
-              <span className="text-caption-20 text-fg-muted font-mono uppercase">
-                Error
-              </span>
-              {publishError && <FieldError announce message={publishError} />}
-              {!(fieldErrors && fieldErrors.length > 0) && (
-                <FieldError
-                  announce
-                  message="Unable to release the publication. Try again."
-                />
-              )}
-            </div>
-          )}
-        {fieldErrors && fieldErrors.length > 0 && (
+        {error && (blockingErrors.length === 0 || publishError) && (
+          <div className="my-2 rounded-lg bg-gray-200 p-3.5">
+            <span className="text-caption-20 text-fg-muted font-mono uppercase">
+              Error
+            </span>
+            {publishError && <FieldError announce message={publishError} />}
+            {blockingErrors.length === 0 && (
+              <FieldError
+                announce
+                message="Unable to release the publication. Try again."
+              />
+            )}
+          </div>
+        )}
+        {blockingErrors.length > 0 && (
           <div className="my-2 rounded-lg bg-gray-200 p-3.5">
             <span className="text-caption-20 text-fg-muted font-mono uppercase">
               Validation errors
@@ -170,7 +169,7 @@ export default function ReleaseModal({
             </div>
 
             <div className="mt-2">
-              {fieldErrors.map((error, index) => (
+              {blockingErrors.map((error, index) => (
                 <FieldError key={index} message={error.message} />
               ))}
             </div>

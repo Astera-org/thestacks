@@ -82,6 +82,7 @@ function renderSection({
   return render(
     <FiguresSection
       collapsed={collapsed}
+      fieldErrors={[]}
       figures={extractFigures(body)}
       importStatusResponse={queryResult(uploadState, {
         isLoading: uploadsLoading,

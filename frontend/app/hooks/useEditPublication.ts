@@ -124,7 +124,8 @@ export type UseEditPublication = {
   /** Clear a transport block and try again immediately. */
   retry: () => void;
   serverPublication: PublicationV1 | undefined;
-  setFieldErrors: (fieldErrors: ValidationIssue[]) => void;
+  /** Show the issues a publish request was rejected with (a 422). */
+  setPublishIssues: (issues: ValidationIssue[]) => void;
   status: EditPublicationStatus;
   /** Per-field pipeline state, for inline spinners and check marks. */
   statusFor: (field: FieldName) => FieldStatus;
@@ -182,6 +183,25 @@ function doiSaveIssue(save: DoiSaveStatus): ValidationIssue {
     message: DOI_SAVE_MESSAGES[save],
   };
 }
+
+function checkPublishable(
+  publication: PublicationV1 | undefined,
+  doiSave: DoiSaveStatus | undefined
+): ValidationIssue[] {
+  const result = buildPublishSchema(false).safeParse(publication);
+  return [
+    ...(result.success
+      ? []
+      : result.error.issues.map((issue) => ({
+          ...issue,
+          path: issuePath(issue.path),
+        }))),
+    ...(doiSave ? [doiSaveIssue(doiSave)] : []),
+  ];
+}
+
+// Path, not code: zod's codes differ from the server's for the same rule.
+const issueKey = (issue: ValidationIssue) => JSON.stringify([issue.path]);
 
 /**
  * Mutation scope for writes to the draft. Mutations sharing it run one at a
@@ -640,45 +660,39 @@ export function useEditPublication(publicationId: string): UseEditPublication {
     [isLoading, isOnline, state]
   );
 
-  const setFieldErrors = useCallback(
-    (fieldErrors: ValidationIssue[]) => {
+  // A rejected publish carries the server's full list, like a load or PATCH.
+  const setPublishIssues = useCallback(
+    (issues: ValidationIssue[]) => {
       queryClient.setQueryData<DraftResponse>(queryKey, (prev) =>
         prev
-          ? {
-              publication: prev.publication,
-              validationErrors: fieldErrors,
-            }
+          ? { publication: prev.publication, validationErrors: issues }
           : undefined
       );
     },
     [queryClient, queryKey]
   );
 
-  const validatePublication = useCallback((): boolean => {
-    const result = buildPublishSchema(false).safeParse(publication);
-    const issues = [
-      ...(result.success
-        ? []
-        : result.error.issues.map((issue) => ({
-            ...issue,
-            path: issuePath(issue.path),
-          }))),
-      ...(doiSave ? [doiSaveIssue(doiSave)] : []),
-    ];
-    setFieldErrors(issues);
-    return issues.length === 0;
-  }, [publication, setFieldErrors, doiSave]);
-
-  // A DOI blocker already on the checklist follows the save as it settles
-  // (still saving → didn't save, or gone), without another release check.
-  const fieldErrors = useMemo(
-    () =>
-      (server?.validationErrors ?? []).flatMap((issue) => {
-        if (!issue.code?.startsWith(DOI_SAVE_CODE_PREFIX)) return [issue];
-        return doiSave ? [doiSaveIssue(doiSave)] : [];
-      }),
-    [server?.validationErrors, doiSave]
+  // Runs on every edit, so the checklist reflects changes not yet saved.
+  const clientIssues = useMemo(
+    () => checkPublishable(publication, doiSave),
+    [publication, doiSave]
   );
+
+  const validatePublication = useCallback(
+    (): boolean => clientIssues.length === 0,
+    [clientIssues]
+  );
+
+  // The server's issues plus the client's, each problem listed once. A server
+  // error the user has fixed locally shows until the next PATCH replaces it.
+  const fieldErrors = useMemo(() => {
+    const serverIssues = server?.validationErrors ?? [];
+    const seen = new Set(serverIssues.map(issueKey));
+    return [
+      ...serverIssues,
+      ...clientIssues.filter((issue) => !seen.has(issueKey(issue))),
+    ];
+  }, [server?.validationErrors, clientIssues]);
 
   const importDocument = useMemo((): ImportDocumentV1 | null => {
     if (!publication) return null;
@@ -717,7 +731,7 @@ export function useEditPublication(publicationId: string): UseEditPublication {
     replaceFields,
     retry,
     serverPublication: server?.publication,
-    setFieldErrors,
+    setPublishIssues,
     status: isLoading
       ? { status: "init", lastUpdated: null }
       : {

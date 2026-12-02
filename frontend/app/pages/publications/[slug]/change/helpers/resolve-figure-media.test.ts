@@ -43,7 +43,11 @@ const uploads = [
   upload(4, "failed"),
 ];
 const mediaAssets = [asset(`${S3}/3.png`), asset(`${S3}/saved-earlier.png`)];
-const resolve = createFigureMediaResolver({ uploads, mediaAssets });
+const resolve = createFigureMediaResolver({
+  uploads,
+  mediaAssets,
+  fieldErrors: [],
+});
 
 describe("createFigureMediaResolver", () => {
   it.each([
@@ -100,6 +104,7 @@ describe("createFigureMediaResolver", () => {
 
   it("resolves every medium in an imported document", () => {
     const resolveImported = createFigureMediaResolver({
+      fieldErrors: [],
       uploads: [
         upload(1, "completed", `${S3}/1.png`),
         upload(2, "completed", `${S3}/2.html`),

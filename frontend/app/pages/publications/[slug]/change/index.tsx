@@ -84,7 +84,7 @@ export default function ChangePublicationPage({
     replaceFields,
     /** Clear a transport block and try again immediately. */
     retry,
-    setFieldErrors,
+    setPublishIssues,
     status,
     /** Per-field pipeline state, for inline spinners and check marks. */
     // statusFor,
@@ -205,7 +205,7 @@ export default function ChangePublicationPage({
       if (err instanceof RequestError) {
         const { apiError } = err;
         if (apiError.kind === "validation") {
-          setFieldErrors(apiError.issues);
+          setPublishIssues(apiError.issues);
           return;
         }
         setPublishError(apiError.message);
@@ -264,6 +264,7 @@ export default function ChangePublicationPage({
       </div>
     );
   }
+
   return (
     <div className="bg-off-white min-h-svh pb-16 font-sans md:pb-24">
       <ChangePageHeader
@@ -296,6 +297,7 @@ export default function ChangePublicationPage({
         <FiguresSection
           key={`figures-${publication?.id ?? ""}`}
           collapsed={collapsed.figures}
+          fieldErrors={fieldErrors}
           figures={figures}
           importStatusResponse={importStatusQueryResult}
           isReadOnly={isReadOnly}

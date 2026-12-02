@@ -1,3 +1,4 @@
+import { ValidationIssue } from "@/api/errors";
 import { ImportStatusResponse, ImportUploadSource } from "@/apiv1/imports";
 import { Skeleton } from "@/components/Skeleton";
 import Button from "@/components/stacks-ui/Button";
@@ -53,6 +54,7 @@ const STATUS_PILLS: Record<
   unresolved: { status: "danger", label: "Upload missing" },
   embedded: { status: "pending", label: "Embedded" },
   external: { status: "pending", label: "External" },
+  deferred: { status: "warning", label: "Copies on publish" },
   missing: { status: "danger", label: "No source" },
   invalid: { status: "danger", label: "Invalid source" },
 };
@@ -104,6 +106,7 @@ type FigureRowData = {
 
 export default function FiguresSection({
   collapsed,
+  fieldErrors,
   figures,
   importStatusResponse,
   isReadOnly,
@@ -113,6 +116,7 @@ export default function FiguresSection({
   onToggleCollapse,
 }: {
   collapsed: boolean;
+  fieldErrors: readonly ValidationIssue[];
   /** The body's figures, from `extractFigures`. */
   figures: readonly BodyFigure[];
   importStatusResponse: UseQueryResult<ImportStatusResponse>;
@@ -131,6 +135,7 @@ export default function FiguresSection({
     const resolve = createFigureMediaResolver({
       uploads: uploads ?? [],
       mediaAssets: mediaAssets ?? [],
+      fieldErrors,
     });
     const allRows = figures.map((figure): FigureRowData => {
       const resolvedMedia: ResolvedMedia | null = figure.media && {
@@ -141,9 +146,11 @@ export default function FiguresSection({
         figure,
         hasError:
           resolvedMedia !== null &&
-          NEEDS_ATTENTION.has(
+          (NEEDS_ATTENTION.has(
             displayStatus(resolvedMedia, importStatusResponse.isLoading)
-          ),
+          ) ||
+            displayStatus(resolvedMedia, importStatusResponse.isLoading) ===
+              "deferred"),
         resolvedMedia,
       };
     });
@@ -152,7 +159,13 @@ export default function FiguresSection({
       errorRows: allRows.filter((f) => f.hasError),
       okRows: allRows.filter((f) => !f.hasError),
     };
-  }, [figures, uploads, mediaAssets, importStatusResponse.isLoading]);
+  }, [
+    fieldErrors,
+    figures,
+    uploads,
+    mediaAssets,
+    importStatusResponse.isLoading,
+  ]);
 
   if (!publication || allRows.length === 0) return null;
 
@@ -374,7 +387,11 @@ function FigureRow({
             <span
               className={cn(
                 "flex size-11 shrink-0 items-center justify-center rounded-md bg-gray-200",
-                hasError ? "text-error-800" : "text-fg-muted"
+                hasError
+                  ? resolvedMedia?.status === "deferred"
+                    ? "text-warning-900"
+                    : "text-error-800"
+                  : "text-fg-muted"
               )}
             >
               <IconToShow aria-hidden className="size-5" />
@@ -453,7 +470,9 @@ function mediaDetails({ asset, src, status, upload }: ResolvedMedia): string[] {
   if (upload?.source && COPYING.has(status)) {
     return [sourceLabel(upload.source)];
   }
-  if (status === "external" && src) return [new URL(src).hostname];
+  if ((status === "external" || status === "deferred") && src) {
+    return [new URL(src).hostname];
+  }
   if (status === "invalid" && src) return [`"${truncate(src, 40)}"`];
   return [];
 }
@@ -554,18 +573,20 @@ function FiguresBrief({
   // Embedded and external media have nothing to process, so they start done.
   const completed = count("ready", "embedded", "external");
   const total = figures.length;
-  const inProgress = count("pending", "uploading");
+  const active = count("pending", "uploading");
+  const notStored = active + count("deferred");
   const needsFixing = count(...NEEDS_ATTENTION);
   const progressLabelId = useId();
 
   const stats: BriefStat[] = [
     { label: "Stored", count: stored, status: "success" },
     {
-      label: "In progress",
-      count: inProgress,
+      label: "Pending",
+      count: notStored,
       status: "warning",
-      animate: inProgress > 0,
-      detail: breakdown("uploading", "pending"),
+      // Deferred media waits for publish, so only pulse for active work.
+      animate: active > 0,
+      detail: breakdown("uploading", "pending", "deferred"),
     },
     {
       label: "Need fixing",

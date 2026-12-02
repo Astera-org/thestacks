@@ -7,6 +7,9 @@ import { StatusCodes } from "http-status-codes";
  * v1's `validationErrors` (where `null` can appear in `path`). `path`
  * supports nested/indexed locations (e.g. `["contributors", 2, "role"]`), not
  * just flat field names.
+ *
+ * `severity` and `range` match the backend's `ValidationIssue`: `warning`s
+ * don't stop a release, and `range` points into a text field.
  */
 export type ValidationIssue = {
   code?: string;
@@ -16,6 +19,11 @@ export type ValidationIssue = {
   /** Where in a text field, when the backend can tell. */
   range?: SourceRangeV1;
 };
+
+/** Whether `issue` is informational rather than something to fix. */
+export function isWarning(issue: ValidationIssue): boolean {
+  return issue.severity === "warning";
+}
 
 export type ApiError =
   | { kind: "validation"; issues: ValidationIssue[]; message: string }

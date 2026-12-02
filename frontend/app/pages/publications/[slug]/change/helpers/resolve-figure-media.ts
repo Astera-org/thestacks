@@ -1,3 +1,4 @@
+import { isWarning, ValidationIssue } from "@/api/errors";
 import { ImportUpload } from "@/apiv1/imports";
 import { MediaAssetV1 } from "@/types/v1";
 
@@ -12,6 +13,7 @@ const MEDIA_REF_PREFIX = "raven-media://";
  * - `unresolved`: a `raven-media://` ref the current import doesn't know.
  * - `embedded`: a `data:` URL.
  * - `external`: an http(s) URL Raven doesn't store, e.g. an embedded form.
+ * - `deferred`: an http(s) URL Raven will try to copy on publish.
  * - `missing`: no `src` at all.
  * - `invalid`: a `src` that isn't an http(s) URL, e.g. template text.
  */
@@ -23,6 +25,7 @@ export type FigureMediaStatus =
   | "unresolved"
   | "embedded"
   | "external"
+  | "deferred"
   | "missing"
   | "invalid";
 
@@ -48,15 +51,21 @@ const UPLOAD_STATUSES: Record<ImportUpload["status"], FigureMediaStatus> = {
 export function createFigureMediaResolver({
   uploads,
   mediaAssets,
+  fieldErrors,
 }: {
   uploads: readonly ImportUpload[];
   mediaAssets: readonly MediaAssetV1[];
+  fieldErrors: readonly ValidationIssue[];
 }): (src: string | null) => ResolvedFigureMedia {
   const uploadsByRef = new Map(uploads.map((u) => [u.ref, u]));
   const uploadsByUrl = new Map(
     uploads.flatMap((u) => (u.url ? [[u.url, u] as const] : []))
   );
   const assetsByUrl = new Map(mediaAssets.map((a) => [a.publicUrl, a]));
+
+  const mediaWarnings = fieldErrors.filter(
+    (issue) => isWarning(issue) && issue.path[0] === "media"
+  );
 
   return (src) => {
     if (!src) return resolved("missing");
@@ -72,7 +81,11 @@ export function createFigureMediaResolver({
     const asset = assetsByUrl.get(src);
     if (upload || asset) return resolved("ready", upload, asset);
     if (src.startsWith("data:")) return resolved("embedded");
-    return resolved(isHttpUrl(src) ? "external" : "invalid");
+    if (!isHttpUrl(src)) return resolved("invalid");
+
+    const foundWarning = mediaWarnings.find((issue) => issue.path[2] === src);
+    if (foundWarning) return resolved("deferred");
+    return resolved("external");
   };
 }
 
