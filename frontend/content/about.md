@@ -2,8 +2,13 @@ Science advances by sharing **knowledge** and **data**.
 These are the building blocks that let others learn, build on prior work, and grow our collective understanding of the world.
 The Stacks is an [Astera Institute](https://astera.org) initiative to build technologies and services that make the products of science as useful and reusable as possible.
 
-We run The Stacks publishing service as a demonstration of the ideas below, and develop the Raven backend as an open source tool that other communities or organizations can deploy and adapt for their own publishing needs.
-Our goal is to show a better way of working and to clear a path for others to build on.
+Our goal is to make what _The Stacks_ offers available to anyone in the world.
+We're pursuing this in two ways:
+
+1. **Open technology.** We're building [Raven](https://github.com/Astera-org/raven), the backend behind The Stacks, as open source software that anyone can reuse to run their own publishing service.
+2. **Broadening participation.** We'll gradually open The Stacks to more authors, broadening the communities that can publish on our own deployment of Raven.
+
+Either way, we want to show a better way of sharing science and clear a path for others to build on.
 
 **Note**: The Stacks is a young project, and it is evolving rapidly at a project and technical level. Things might change a bit as we learn what works!
 
@@ -34,6 +39,7 @@ A few key product principles guide The Stacks:
 The Stacks publishing service is our attempt at building the best possible publishing platform for our community of scientists.
 It is opinionated and ever-changing as we learn more about what works and what doesn't.
 Today, it publishes work from the Astera Institute and its affiliated organizations.
+Over time, we'll open it to more authors and communities beyond Astera's network.
 
 At its core, we imagine the product of The Stacks as a _feed_ of structured, information-dense scientific content of all shapes and sizes, available to anyone in the world.
 This feed won't attempt to tell readers what they should or should not read.
@@ -42,7 +48,7 @@ Instead, content should have all the metadata required for a reader, machine or 
 Want to create an overlay service that applies algorithmic recommendations for readers based on a feed from The Stacks?
 That's great.
 Want to programmatically gather all of the content in the feed to run a meta-analysis of statistical methodologies across Astera and [Arcadia Science](https://www.arcadiascience.com)?
-The Stacks should make this simple.
+The Stacks should make this simple through its [API](https://api.thestacks.org/api/v1/docs).
 
 :::{figure} /about/publishing-loop.svg
 :alt: A loop: authors publish structured content to The Stacks, which produces a feed that downstream readers, machines, and services consume.
@@ -54,12 +60,13 @@ The publishing loop: authors publish when they're ready, and anyone can read, an
 ## Raven, our open source backend
 
 We also believe that reusability should apply to technology, not only to scientific ideas.
-For this reason, we're building The Stacks on top of an ecosystem of open source tools that allow others to deploy their own services like The Stacks, making their own choices along the way.
+For this reason, we're building The Stacks on top of an ecosystem of open source tools, such as [MyST](https://mystmd.org), that allow others to deploy their own services like The Stacks, making their own choices along the way.
 
-The key backend technology behind The Stacks is called Raven.
+The key backend technology behind The Stacks is called [Raven](https://docs.thestacks.org/raven/).
 It's an open source system designed so that anyone can run their own scientific content service, similar to The Stacks.
 They can apply their own branding, make entirely different decisions about user interface and user experience, or apply new policies such as authentication.
 Our goal is for The Stacks to be _one_ user of the Raven backend, and we welcome others to build with us as we continue to improve it.
+To run your own, see the [Raven deployer guide](https://docs.thestacks.org/raven/deployers/).
 
 We're also committing to building Raven on top of open technology wherever possible.
 We want The Stacks to be a mechanism for enhancing and supporting the technology ecosystems that make it possible, and we will do so by using open source infrastructure and contributing back wherever we can.
@@ -95,7 +102,8 @@ We're excited to see where the road takes us, and we hope you'll follow along.
 ### Can I publish on The Stacks?
 
 Not yet.
-Anyone can read and comment, but The Stacks isn't open to external submissions.
+Anyone can read and comment, but The Stacks isn't open to external submissions yet.
+We plan to open it gradually to more authors.
 It hosts work produced by the Astera Institute (which owns and operates the platform), as well as parent, sister, and affiliated organizations.
 
 :::{tip} Interested in becoming an affiliate?
