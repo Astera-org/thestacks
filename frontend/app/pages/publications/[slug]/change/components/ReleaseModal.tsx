@@ -40,10 +40,12 @@ export default function ReleaseModal({
   title: string;
   versionNumber: number | undefined;
 }) {
-  const [error, setError] = useState<boolean | null>(null);
+  // Cleared when a new attempt starts, so a retry doesn't show the old error.
+  const error = publishMutation.isError;
   const [authorsConsented, setAuthorsConsented] = useState(false);
   const handleClose = () => {
     setAuthorsConsented(false);
+    if (!publishMutation.isPending) publishMutation.reset();
     onClose();
   };
   const blockingErrors = fieldErrors?.filter(not(isWarning)) ?? [];
@@ -72,13 +74,7 @@ export default function ReleaseModal({
             className="whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isReleaseDisabled}
             size="sm"
-            onClick={async () => {
-              try {
-                await publishMutation.mutateAsync(note || null);
-              } catch {
-                setError(true);
-              }
-            }}
+            onClick={() => publishMutation.mutate(note || null)}
           >
             {isPreviouslyPublished
               ? "Release new version"
