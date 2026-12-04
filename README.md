@@ -34,7 +34,7 @@ Run the website on your machine, with the public staging API as its data source:
 git clone https://github.com/Astera-org/thestacks.git
 cd thestacks
 pnpm install
-echo "VITE_BACKEND_URL=https://api.staging.thestacks.org" > frontend/.env
+echo "BACKEND_URL=https://api.staging.thestacks.org" > frontend/.env
 cd frontend && pnpm dev  # http://localhost:3000
 ```
 

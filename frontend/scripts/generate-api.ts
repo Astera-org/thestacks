@@ -1,7 +1,7 @@
 /**
  * Regenerates the committed v1 API spec and types:
  *
- *   pnpm generate:api                      # from $VITE_BACKEND_URL, else
+ *   pnpm generate:api                      # from $BACKEND_URL, else
  *                                          # $RAVEN_API_URL, else the
  *                                          # staging backend
  *   pnpm generate:api http://localhost:7001
@@ -19,7 +19,7 @@ const typesPath = join(apiDir, "v1.d.ts");
 
 const source =
   process.argv[2] ??
-  process.env.VITE_BACKEND_URL ??
+  process.env.BACKEND_URL ??
   process.env.RAVEN_API_URL ??
   "https://api.staging.thestacks.org";
 

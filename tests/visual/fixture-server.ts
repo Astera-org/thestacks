@@ -1,5 +1,5 @@
 // Serves the JSON recorded by record-publication.ts by request path, so the
-// frontend's server render can use it as its backend (VITE_BACKEND_URL).
+// frontend's server render can use it as its backend (BACKEND_URL).
 // Usage: node visual/fixture-server.ts <port>   (query strings are ignored)
 import { readFileSync } from "node:fs";
 import { createServer, type ServerResponse } from "node:http";
