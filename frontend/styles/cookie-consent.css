@@ -6,6 +6,10 @@
 
 /* Both the consent banner and the preferences modal share one dark theme. */
 #cc-main {
+  /* One below sonner's toaster (999999999) so toasts aren't hidden behind
+     the banner; the library default is the max int, above everything. */
+  --cc-z-index: 999999998;
+
   --cc-font-family: var(--font-sans);
   --cc-bg: var(--color-gray-blue-700);
   --cc-primary-color: var(--color-white);
