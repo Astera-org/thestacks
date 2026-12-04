@@ -6,6 +6,7 @@ import type { RenderToPipeableStreamOptions } from "react-dom/server";
 import { renderToPipeableStream } from "react-dom/server";
 import type { EntryContext, RouterContextProvider } from "react-router";
 import { ServerRouter } from "react-router";
+import { ravenApiUrl } from "./server/api.server";
 import { getMaintenanceHtml } from "./server/maintenance.server";
 
 export const streamTimeout = 5_000;
@@ -55,9 +56,10 @@ export default async function handleRequest(
       try {
         const acceptType =
           ext === ".md" ? TEXT_MD : ext === ".json" ? APP_JSON : bestAcceptType;
-        const apiUrl = `${process.env.VITE_BACKEND_URL}/api`;
+        // Deliberately anonymous: no cookie is forwarded, so the public
+        // cache fallback below can't cache an end-user's private content.
         const apiResponse = await fetch(
-          `${apiUrl}/publications/${slug}${version ?? ""}`,
+          `${ravenApiUrl()}/publications/${slug}${version ?? ""}`,
           {
             method: request.method,
             headers: { Accept: acceptType }

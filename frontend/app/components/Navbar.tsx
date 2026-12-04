@@ -67,7 +67,7 @@ export default function Navbar() {
         </Link>
 
         {/* User is logged in. */}
-        {user && isClientSide && (
+        {user && (
           <div className="flex items-center gap-4 md:gap-6">
             {/* Create pub button. */}
             {user.can_create_publications && (

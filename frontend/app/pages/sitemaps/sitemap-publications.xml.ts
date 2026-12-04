@@ -1,12 +1,18 @@
 import { getSitemapPublications } from "@/api/sitemap";
-import { LoaderFunctionArgs, redirect } from "react-router";
+import { serverApiContext } from "@/server/api.server";
+import { redirect } from "react-router";
+import { Route } from "./+types/sitemap-publications.xml";
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
   try {
     const host = request.headers.get("host");
-    const xml = await getSitemapPublications({
-      "X-Forwarded-Host": host || ""
-    });
+    const { v0Http } = context.get(serverApiContext);
+    const xml = await getSitemapPublications(
+      {
+        "X-Forwarded-Host": host || ""
+      },
+      v0Http
+    );
 
     return new Response(xml, {
       headers: {

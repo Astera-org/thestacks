@@ -5,15 +5,20 @@ import {
 } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
-declare const __API_BACKEND_URL__: string;
-
-const isSSR = typeof window === "undefined";
-const baseURL = isSSR
-  ? `${__API_BACKEND_URL__}/api/auth2`
-  : `${window.location.origin}/api/auth2`;
-
+/**
+ * The browser's better-auth client. Requests are same-origin (`/api` is
+ * proxied to the backend), so the session cookie is set on and sent to the
+ * site's own domain.
+ *
+ * This module is still imported during SSR (e.g. `useSession` in
+ * AuthProvider), but nothing may call it on the server: it has no end-user
+ * cookie there. Server code reads the end-user through `serverApiContext`.
+ */
 export const authClient = createAuthClient({
-  baseURL,
+  baseURL:
+    typeof window === "undefined"
+      ? undefined
+      : `${window.location.origin}/api/auth2`,
   plugins: [usernameClient(), genericOAuthClient(), deviceAuthorizationClient()]
 });
 

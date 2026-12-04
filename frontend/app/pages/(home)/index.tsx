@@ -11,6 +11,7 @@ import IconButton from "@/components/stacks-ui/IconButton";
 import { Pagination } from "@/components/stacks-ui/Pagination";
 import useAppNavigate from "@/hooks/useAppNavigate";
 import { usePaginationTransition } from "@/hooks/usePaginationTransition";
+import { serverApiContext } from "@/server/api.server";
 import { PaginatedPublications } from "@/types";
 import { useCallback, useRef, useState } from "react";
 import {
@@ -18,6 +19,7 @@ import {
   useSearchParams,
   type NavigateOptions
 } from "react-router";
+import type { Route } from "./+types/index";
 
 const NUM_PUBLICATIONS_PER_PAGE = 12;
 
@@ -106,7 +108,9 @@ interface LoaderData {
   page: number;
 }
 
-export async function loader({ request }: { request: Request }) {
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const { v0Http } = context.get(serverApiContext);
+
   const url = new URL(request.url);
   const searchQuery = url.searchParams.get("search") || "";
   const pageParam = url.searchParams.get("page");
@@ -117,17 +121,25 @@ export async function loader({ request }: { request: Request }) {
 
   if (searchQuery && searchQuery.toLowerCase().startsWith("tag:")) {
     const tagName = searchQuery.slice(4).trim();
-    publications = await listPublications({
-      t: tagName || undefined,
-      page,
-      per_page: NUM_PUBLICATIONS_PER_PAGE
-    });
+    publications = await listPublications(
+      {
+        t: tagName || undefined,
+        page,
+        per_page: NUM_PUBLICATIONS_PER_PAGE
+      },
+      v0Http,
+      request.signal
+    );
   } else {
-    publications = await listPublications({
-      q: searchQuery || undefined,
-      page,
-      per_page: NUM_PUBLICATIONS_PER_PAGE
-    });
+    publications = await listPublications(
+      {
+        q: searchQuery || undefined,
+        page,
+        per_page: NUM_PUBLICATIONS_PER_PAGE
+      },
+      v0Http,
+      request.signal
+    );
   }
 
   return { publications, searchQuery, page };

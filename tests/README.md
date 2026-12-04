@@ -236,7 +236,7 @@ Each recording's `recording.json` keeps when (`recordedAt`) and from which API o
 (`pnpm run test:visual:report`) shows them on each test as "recorded".
 
 `visual/fixture-server.ts` serves those files by request path. The config's
-`webServer` starts it, then builds the frontend with `VITE_BACKEND_URL`
+`webServer` starts it, then builds the frontend with `BACKEND_URL`
 pointing at it (the URL is compiled into the build, so the build happens there,
 not in `scripts/visual.sh`) and starts it. The harness answers the browser's own
 `/api` GET requests (including avatars under `/api/files/`) from the same

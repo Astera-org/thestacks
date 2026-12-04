@@ -1,7 +1,6 @@
-import { API_BASE_URL, getAuth, http, setAuth } from "@/api/client";
+import { http } from "@/api/client";
 import { authClient, getAuthErrorMessage } from "@/lib/authClient";
 import { User } from "@/types";
-import axios from "axios";
 
 function isEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -104,23 +103,4 @@ export async function resetPassword(
     throw new Error(
       error.message ?? error.statusText ?? "Failed to reset password"
     );
-}
-
-/**
- * Attempt to initialise auth state from the server‐side session (for example
- * after an external OAuth flow where tokens were stored in the session cookie
- * rather than being passed back to the front-end).
- */
-export async function initAuthFromSession(): Promise<void> {
-  if (getAuth()) return;
-  try {
-    const res = await axios.get<User>(`${API_BASE_URL}/auth/me`, {
-      withCredentials: true
-    });
-    if (res.status === 200 && res.data) {
-      setAuth({ user: res.data });
-    }
-  } catch {
-    /* silent */
-  }
 }

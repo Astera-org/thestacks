@@ -1,4 +1,3 @@
-import { Route } from ".react-router/types/app/pages/publications/[slug]/+types/index";
 import { getPublication } from "@/api/publications";
 import { getPublicationMdast } from "@/apiv1/mdast";
 import AuthModal from "@/components/auth/AuthModal";
@@ -27,21 +26,18 @@ import {
   generatePublicationMetaTags,
   type PublicationMetaData
 } from "@/lib/publications";
-import type {
-  LoaderArgs,
-  LoaderData
-} from "@/pages/publications/[slug]/publicationPage.types";
 import { usePublicationHashNavigation } from "@/pages/publications/[slug]/usePublicationHashNavigation";
 import { usePublicationInlineCommentFlow } from "@/pages/publications/[slug]/usePublicationInlineCommentFlow";
 import { usePublicationPageData } from "@/pages/publications/[slug]/usePublicationPageData";
 import { usePublicationReferences } from "@/pages/publications/[slug]/usePublicationReferences";
 import { usePublicationToc } from "@/pages/publications/[slug]/usePublicationToc";
 import { PublicationLayoutProvider } from "@/providers/PublicationLayoutProvider";
+import { serverApiContext } from "@/server/api.server";
 import { useMemo } from "react";
 import { redirect, useLocation, useParams } from "react-router";
 import invariant from "tiny-invariant";
-
-export type { LoaderData } from "./publicationPage.types";
+import type { Route } from "./+types/index";
+import { LoaderData } from "./publicationPage.types";
 
 // This defines HTTP headers sent by the server for this specific page
 export function headers({ parentHeaders }: Route.HeadersArgs) {
@@ -70,13 +66,15 @@ export function headers({ parentHeaders }: Route.HeadersArgs) {
  * with the user's JWT (stored in local storage, unavailable server-side).
  */
 export async function loader({
+  context,
   params,
   request
-}: LoaderArgs): Promise<LoaderData | null> {
+}: Route.LoaderArgs): Promise<LoaderData | null> {
   const isDraft = request.url.includes("/draft");
   if (isDraft) {
     return null;
   }
+  const { mdastClient, v0Http } = context.get(serverApiContext);
 
   const versionNumber =
     params.versionNumber && params.versionNumber.startsWith("v")
@@ -88,7 +86,7 @@ export async function loader({
 
   let publication;
   try {
-    publication = await getPublication(params.slug, versionNumber);
+    publication = await getPublication(params.slug, versionNumber, v0Http);
   } catch (error) {
     console.error(error);
     throw redirect("/not-found", { status: 404 });
@@ -103,12 +101,14 @@ export async function loader({
     markdownToText(publication.subtitle ?? ""),
     markdownToText(publication.abstract ?? ""),
     isMystPublication(publication)
-      ? getPublicationMdast(publication.slug, publication.version_number).catch(
-          (error: unknown) => {
-            console.error("Failed to fetch the MyST AST", error);
-            return null;
-          }
-        )
+      ? getPublicationMdast(
+          publication.slug,
+          publication.version_number,
+          mdastClient
+        ).catch((error: unknown) => {
+          console.error("Failed to fetch the MyST AST", error);
+          return null;
+        })
       : null,
     // Awaited only to preload the renderer; its result is not destructured.
     isMystPublication(publication) ? loadMystmdRenderer() : null

@@ -7,6 +7,7 @@ import {
   Publication,
   UserPermissionsOnPublication
 } from "@/types";
+import { AxiosInstance } from "axios";
 import { ValidationIssue } from "./errors";
 
 /**
@@ -19,27 +20,33 @@ function unwrapPublication(data: any): Publication {
     : (data as Publication);
 }
 
-export async function listPublications(params?: {
-  page?: number;
-  per_page?: number;
-  q?: string;
-  t?: string;
-}): Promise<PaginatedPublications> {
-  const res = await http.get<PaginatedPublications>("/publications", {
-    params
+export async function listPublications(
+  params?: {
+    page?: number;
+    per_page?: number;
+    q?: string;
+    t?: string;
+  },
+  client: AxiosInstance = http,
+  signal?: AbortSignal
+): Promise<PaginatedPublications> {
+  const res = await client.get<PaginatedPublications>("/publications", {
+    params,
+    signal
   });
   return res.data;
 }
 
 export async function getPublication(
   slug: string,
-  versionNumber?: number | null
+  versionNumber?: number | null,
+  client: AxiosInstance = http
 ): Promise<Publication> {
   let path = `/publications/${slug}`;
   if (versionNumber !== undefined && versionNumber !== null) {
     path += `/v${versionNumber}`;
   }
-  const res = await http.get<{ publication: Publication }>(path);
+  const res = await client.get<{ publication: Publication }>(path);
   return res.data.publication;
 }
 

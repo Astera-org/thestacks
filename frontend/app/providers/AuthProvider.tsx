@@ -1,168 +1,104 @@
 import { logout as apiLogout } from "@/api/auth";
-import { http } from "@/api/client";
 import { AuthContext } from "@/hooks/useAuth";
 import { authClient } from "@/lib/authClient";
+import type { loader as rootLoader } from "@/root";
+import type { ProfileResult } from "@/server/api.server";
 import usePendingVerificationStore from "@/store/pendingVerificationStore";
 import { User } from "@/types";
-import { ReactNode, useCallback, useEffect, useState } from "react";
-
-interface ProfileState {
-  sessionUserId: string | null;
-  request: number;
-  user: User | null;
-  error: Error | null;
-}
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useRevalidator, useRouteLoaderData } from "react-router";
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
-  const {
-    data: session,
-    isPending: sessionPending,
-    refetch
-  } = authClient.useSession();
+  // The root loader fetches the full profile on the server with the end-user's
+  // cookie, so the first render (SSR included) already knows who is signed in.
+  const profile = useRouteLoaderData<typeof rootLoader>("root")?.profile;
+  const loaderUser = profile?.user ?? null;
+  const loaderUserId = loaderUser ? String(loaderUser.id) : null;
+  const revalidator = useRevalidator();
+
+  // Sign-in and sign-out happen through authClient, which updates this
+  // session. It is only used to notice those changes, not as user state.
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const sessionUserId = session ? String(session.user.id) : null;
-  const [profileState, setProfileState] = useState<ProfileState>({
-    sessionUserId: null,
-    request: -1,
-    user: null,
-    error: null
-  });
-  const [profileRequest, setProfileRequest] = useState(0);
 
-  // Fetch the full user profile whenever the session resolves to a logged-in state.
-  // session.user only carries Better Auth's stripped shape and omits fields like
-  // points, moderator, orcid, login_at, and can_create_publications.
+  // Re-run the root loader when the session and the profile disagree. Only
+  // once per session change, so a failing profile request can't loop.
+  const syncedSessionId = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (!sessionUserId) return;
+    if (sessionPending) return;
+    if (sessionUserId === loaderUserId) {
+      syncedSessionId.current = sessionUserId;
+      return;
+    }
+    if (syncedSessionId.current === sessionUserId) return;
+    syncedSessionId.current = sessionUserId;
+    revalidator.revalidate();
+  }, [sessionPending, sessionUserId, loaderUserId, revalidator]);
 
-    let cancelled = false;
-    http
-      .get<{ user: User }>("/auth/me")
-      .then((res) => {
-        if (!cancelled) {
-          setProfileState({
-            sessionUserId,
-            request: profileRequest,
-            user: res.data.user,
-            error: null
-          });
-        }
-      })
-      .catch((error) => {
-        if (error?.response?.status === 401) {
-          authClient.signOut();
-          if (!cancelled) {
-            setProfileState({
-              sessionUserId,
-              request: profileRequest,
-              user: null,
-              error: null
-            });
-          }
-          return;
-        }
-
-        if (!cancelled) {
-          setProfileState((current) => ({
-            sessionUserId,
-            request: profileRequest,
-            user: current.sessionUserId === sessionUserId ? current.user : null,
-            error:
-              error instanceof Error
-                ? error
-                : new Error("Failed to load account profile.")
-          }));
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [session, sessionUserId, profileRequest]);
+  // The backend rejected the session cookie; clear it. A session that changed
+  // after the profile was loaded (e.g. signing in on this page) is newer than
+  // the profile's verdict, so wait for the loader to re-run before acting on
+  // it: otherwise a sign-in on a page loaded signed out would be undone.
+  const lastSessionId = useRef<string | null | undefined>(undefined);
+  const staleProfile = useRef<ProfileResult | undefined>(undefined);
+  useEffect(() => {
+    if (sessionPending) return;
+    const previousSessionId = lastSessionId.current;
+    lastSessionId.current = sessionUserId;
+    if (
+      previousSessionId !== undefined &&
+      previousSessionId !== sessionUserId
+    ) {
+      staleProfile.current = profile;
+    }
+    if (!profile?.unauthorized || !sessionUserId) return;
+    if (profile === staleProfile.current) return;
+    authClient.signOut();
+  }, [sessionPending, sessionUserId, profile]);
 
   // A sign-up waiting for verification no longer applies once someone signs
   // in (by any method) or out.
   useEffect(() => {
     usePendingVerificationStore.getState().clear();
-  }, [sessionUserId]);
+  }, [loaderUserId]);
 
-  // Detect ORCID linking via helper cookie. The backend sets a short-lived `orcid_user`
-  // cookie that contains the updated user JSON (base64-encoded). If present, merge it into the
-  // current auth state and clear the cookie.
+  // Profile edits show immediately (so the Navbar reflects a new name or
+  // avatar) and are replaced by the loader's data once it has re-run.
+  const [editedUser, setEditedUser] = useState<User | null>(null);
   useEffect(() => {
-    const cookiePair = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("orcid_user="));
-
-    if (!cookiePair) return;
-
-    const rawVal = cookiePair.split("=")[1];
-    try {
-      const decoded = JSON.parse(
-        window.atob(decodeURIComponent(rawVal))
-      ) as User;
-      if (decoded && decoded.id) {
-        refetch();
-      }
-    } catch {
-      /* ignore parsing errors */
-    }
-
-    // Expire helper cookie.
-    document.cookie =
-      "orcid_user=; Max-Age=0; path=/; SameSite=Lax; " +
-      (window.location.protocol === "https:" ? "Secure;" : "");
-  }, [refetch]);
-
-  // Session is already updated by the authClient.signIn.* call in api/auth.ts.
-  // This is a no-op kept for interface compatibility until LoginForm and the ORCID
-  // callback are migrated off the old (user, access, refresh) signature.
-  const login = useCallback(
-    (_user: User, _access: string, _refresh: string) => {},
-    []
-  );
+    // safe
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEditedUser(null);
+  }, [loaderUser]);
 
   const logout = useCallback(async () => {
     await apiLogout();
-  }, []);
+    revalidator.revalidate();
+  }, [revalidator]);
 
-  // Updates auth state immediately after profile changes so the Navbar
-  // reflects new name/avatar without a page refresh.
   const setUser = useCallback(
     (updatedUser: User) => {
-      setProfileState({
-        sessionUserId,
-        request: profileRequest,
-        user: updatedUser,
-        error: null
-      });
+      setEditedUser(updatedUser);
+      revalidator.revalidate();
     },
-    [sessionUserId, profileRequest]
+    [revalidator]
   );
 
   const retryProfile = useCallback(() => {
-    if (!sessionUserId) return;
-    setProfileRequest((request) => request + 1);
-  }, [sessionUserId]);
+    revalidator.revalidate();
+  }, [revalidator]);
 
-  const currentProfile =
-    sessionUserId &&
-    profileState.sessionUserId === sessionUserId &&
-    profileState.request === profileRequest
-      ? profileState
-      : null;
-  const user = session ? (currentProfile?.user ?? null) : null;
-  const profileError = currentProfile?.error ?? null;
-  const profilePending = !!session && !currentProfile;
+  const profileError = profile?.error ? new Error(profile.error) : null;
+  const isPending =
+    revalidator.state === "loading" && sessionUserId !== loaderUserId;
 
   return (
     <AuthContext.Provider
       value={{
-        user,
-        accessToken: null,
-        refreshToken: null,
-        login,
+        user: editedUser ?? loaderUser,
         logout,
         setUser,
-        isPending: sessionPending || profilePending,
+        isPending,
         profileError,
         retryProfile
       }}

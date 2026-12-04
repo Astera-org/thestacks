@@ -1,5 +1,4 @@
 import stylesheet from "@/../styles/index.css?url";
-import { initAuthFromSession } from "@/api/auth";
 import Footer from "@/components/Footer";
 import { KeyboardFocusMode } from "@/components/KeyboardFocusMode";
 import Navbar from "@/components/Navbar";
@@ -11,6 +10,7 @@ import { useRevealNavOnRouteChange } from "@/hooks/useHideOnScrollDown";
 import { usePaginationTransitionEnd } from "@/hooks/usePaginationTransition";
 import { runCookieConsent } from "@/lib/cookieConsent";
 import AuthProvider from "@/providers/AuthProvider";
+import { createServerApi, serverApiContext } from "@/server/api.server";
 import useLocalPreferencesStore from "@/store/localPreferencesStore";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import katexStylesheet from "katex/dist/katex.min.css?url";
@@ -25,6 +25,22 @@ import {
 } from "react-router";
 import { Route } from "./+types/root";
 import { TimeTickProvider } from "./contexts/TimeTickContext";
+
+export const middleware: Route.MiddlewareFunction[] = [
+  async ({ request, context }, next) => {
+    const { api, setCookies } = createServerApi(request);
+    context.set(serverApiContext, api);
+    const response = await next();
+    for (const cookie of setCookies) {
+      response.headers.append("Set-Cookie", cookie);
+    }
+    return response;
+  }
+];
+
+export async function loader({ context }: Route.LoaderArgs) {
+  return { profile: await context.get(serverApiContext).getProfile() };
+}
 
 const queryClient = new QueryClient();
 
@@ -86,8 +102,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   usePaginationTransitionEnd();
 
   useEffect(() => {
-    // Initialize authentication from session.
-    initAuthFromSession();
     // Initialize cookie consent library and run cookie consent.
     runCookieConsent();
     // Rehydrate local preferences from localStorage after mount to avoid

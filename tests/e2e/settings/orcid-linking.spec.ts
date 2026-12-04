@@ -6,49 +6,36 @@ import { SettingsPage } from "@/e2e/models/settings-page";
 // Endpoint the "link" button posts to (Better Auth's generic-oauth plugin).
 const ORCID_LINK_ENDPOINT = "**/api/auth2/oauth2/link";
 
-// Endpoint `AuthProvider` fetches the full user profile from once the session resolves.
-const CURRENT_USER_ENDPOINT = "**/api/auth/me";
-
 // A stable, reserved domain (RFC 2606) used as a fake redirect target. The
 // route below intercepts it too, so the test never makes a real network
 // request to it or to ORCID.
 const MOCK_ORCID_REDIRECT_URL = "https://example.com/mock-orcid-redirect";
 
 /**
- * Overrides `orcid` on the `/auth/me` response so each test controls the
- * "linked" state directly, instead of depending on whatever state the shared
- * test account happens to be in.
+ * Logs in and navigates to the profile view of the account settings page.
+ *
+ * The signed-in user is loaded on the server, so the browser can't mock its
+ * `orcid`; these tests rely on the shared test account having no ORCID iD
+ * linked, and skip otherwise. How a linked iD is shown is covered by
+ * `ProfileSettingsForm.test.tsx` in the frontend.
  */
-async function mockCurrentUserOrcid(page: Page, orcid: string | null) {
-  await page.route(CURRENT_USER_ENDPOINT, async (route) => {
-    const response = await route.fetch();
-    const json = await response.json();
-    // `/auth/me` is also hit while unauthenticated (e.g. `initAuthFromSession`
-    // on the login page), which has no `user` field — leave those untouched.
-    if (json.user) {
-      json.user.orcid = orcid;
-    }
-    await route.fulfill({ response, json });
-  });
-}
-
-/**
- * Mocks the given `orcid` value, logs in, and navigates to the profile view
- * of the account settings page.
- */
-async function loginAndOpenProfileSettings(
+async function loginAndOpenUnlinkedProfileSettings(
   page: Page,
   settingsPage: SettingsPage,
-  orcid: string | null,
 ) {
-  await mockCurrentUserOrcid(page, orcid);
-
   const loginPage = new LoginPage(page);
   await loginPage.goto();
   await loginPage.login();
 
   await settingsPage.goto();
   await settingsPage.goToProfileView();
+
+  await expect(settingsPage.orcidButton).toBeVisible();
+  const linkedProfileUrl = await settingsPage.orcidButton.getAttribute("href");
+  test.skip(
+    linkedProfileUrl !== null,
+    "The test account already has an ORCID iD linked.",
+  );
 }
 
 test.describe("ORCID linking", () => {
@@ -67,7 +54,7 @@ test.describe("ORCID linking", () => {
   test("redirects to the URL returned by the link request", async ({
     page,
   }) => {
-    await loginAndOpenProfileSettings(page, settingsPage, null);
+    await loginAndOpenUnlinkedProfileSettings(page, settingsPage);
 
     await expect(settingsPage.orcidButton).toHaveText("Link ORCID iD");
     await expect(settingsPage.orcidButton).toBeEnabled();
@@ -92,7 +79,7 @@ test.describe("ORCID linking", () => {
   test("shows an error toast and re-enables the button when linking fails", async ({
     page,
   }) => {
-    await loginAndOpenProfileSettings(page, settingsPage, null);
+    await loginAndOpenUnlinkedProfileSettings(page, settingsPage);
 
     await page.route(ORCID_LINK_ENDPOINT, async (route) => {
       await route.fulfill({
@@ -106,18 +93,5 @@ test.describe("ORCID linking", () => {
     await expect(page.getByText("Mock ORCID link failure")).toBeVisible();
     await expect(settingsPage.orcidButton).toBeEnabled();
     await expect(settingsPage.orcidButton).toHaveText("Link ORCID iD");
-  });
-
-  test("shows the linked iD as a link to the ORCID profile page", async ({
-    page,
-  }) => {
-    const orcid = "0000-0001-2345-6789";
-    await loginAndOpenProfileSettings(page, settingsPage, orcid);
-
-    await expect(settingsPage.orcidButton).toHaveText(orcid);
-    await expect(settingsPage.orcidButton).toHaveAttribute(
-      "href",
-      `https://orcid.org/${orcid}`,
-    );
   });
 });

@@ -7,7 +7,7 @@ import {
 } from "@/lib/mystmd/versions";
 import { ResponseV1 } from "@/types/v1";
 
-const MDAST_MEDIA_TYPE = "application/vnd.thestacks.mdast+json";
+export const MDAST_MEDIA_TYPE = "application/vnd.thestacks.mdast+json";
 
 /**
  * Raven's MyST AST of a version (the contract is in the
@@ -20,6 +20,7 @@ export const MDAST_ACCEPT = `${MDAST_MEDIA_TYPE}; schema=${MDAST_SCHEMA_VERSION}
 const mdastClient = createApiClient<typeof MDAST_MEDIA_TYPE>({
   headers: { Accept: MDAST_ACCEPT }
 });
+export type MdastClient = typeof mdastClient;
 
 type GeneratedMdast =
   | ResponseV1<
@@ -86,20 +87,22 @@ async function fetchMdast(
 
 export function getPublicationMdast(
   slug: string,
-  versionNumber: number
+  versionNumber: number,
+  client: MdastClient = mdastClient
 ): Promise<PublicationMdast | null> {
   return fetchMdast(
-    mdastClient.GET("/publications/p/{slug}/versions/{versionNumber}", {
+    client.GET("/publications/p/{slug}/versions/{versionNumber}", {
       params: { path: { slug, versionNumber: `v${versionNumber}` } }
     })
   );
 }
 
 export function getDraftMdast(
-  publicationUlid: string
+  publicationUlid: string,
+  client: MdastClient = mdastClient
 ): Promise<PublicationMdast | null> {
   return fetchMdast(
-    mdastClient.GET("/publications/id/{id}/draft", {
+    client.GET("/publications/id/{id}/draft", {
       params: { path: { id: publicationUlid } }
     })
   );

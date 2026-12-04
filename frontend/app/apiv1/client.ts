@@ -6,16 +6,17 @@ import createClient, {
 } from "openapi-fetch";
 
 /* -------------------------------------------------------------------------- */
-/* Environment-aware base URL                                                */
+/* Base URL                                                                  */
 /* -------------------------------------------------------------------------- */
 
 declare const __API_BASE__: string;
-declare const __API_BACKEND_URL__: string;
 
-const isSSR = typeof window === "undefined";
-const API_BASE_URL = isSSR
-  ? `${__API_BACKEND_URL__}/api/v1`
-  : `${__API_BASE__}/v1`;
+/**
+ * The same-origin v1 base used in the browser (`/api` is proxied to the
+ * backend). It is relative, so it only works in the browser; server code gets
+ * its clients from `serverApiContext` instead.
+ */
+export const API_BASE_URL = `${__API_BASE__}/v1`;
 
 /* -------------------------------------------------------------------------- */
 /* Typed fetch client (openapi-fetch)                                        */
@@ -88,14 +89,17 @@ export function createApiClient<
 }
 
 /**
- * The default v1 client, which asks for JSON. Browser requests are
- * same-origin (`/api`, proxied to the backend), so the session cookie is sent
- * by fetch's default `credentials: "same-origin"`; SSR requests go to the
- * backend directly and carry no cookies.
+ * The browser's v1 client, which asks for JSON. Requests are same-origin
+ * (`/api`, proxied to the backend), so the session cookie is sent by fetch's
+ * default `credentials: "same-origin"`. Server code must use the per-request
+ * client from `serverApiContext`, which forwards the end-user's cookie; this
+ * one has a relative base URL and fails on the server.
  */
 export const apiClient = createApiClient({
   headers: { Accept: "application/json" }
 });
+
+export type ApiClient = ReturnType<typeof createApiClient>;
 
 /**
  * The data of a `createApiClient` request. The client has already thrown for

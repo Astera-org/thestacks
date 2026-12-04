@@ -104,7 +104,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      // VITE_BACKEND_URL is compiled into the build, so the frontend is built
+      // BACKEND_URL is compiled into the build, so the frontend is built
       // here, pointing its server render at the fixture server. The URL only
       // proves the server is up.
       command:
@@ -113,7 +113,7 @@ export default defineConfig({
       url: `http://localhost:${PORT}/favicon.svg`,
       env: {
         PORT: String(PORT),
-        VITE_BACKEND_URL: `http://127.0.0.1:${FIXTURE_PORT}`,
+        BACKEND_URL: `http://127.0.0.1:${FIXTURE_PORT}`,
       },
       timeout: 300_000,
       reuseExistingServer: false,

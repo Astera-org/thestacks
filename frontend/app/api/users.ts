@@ -1,8 +1,12 @@
-import { getAuth, http, updateAuthUser } from "@/api/client";
+import { http } from "@/api/client";
 import { Organization, PaginatedPublications, User } from "@/types";
+import { AxiosInstance } from "axios";
 
-export async function getUser(username: string): Promise<User> {
-  const res = await http.get<User>(`/users/${username}`);
+export async function getUser(
+  username: string,
+  client: AxiosInstance = http
+): Promise<User> {
+  const res = await client.get<User>(`/users/${username}`);
   return res.data;
 }
 
@@ -35,19 +39,11 @@ export async function updateUser(
     payload
   );
 
-  let updatedUser: User;
   if ("user_id" in res.data && typeof res.data.user_id === "number") {
     const full = await http.get<User>(`/users/${res.data.user_id}`);
-    updatedUser = full.data;
-  } else {
-    updatedUser = res.data as User;
+    return full.data;
   }
-
-  const auth = getAuth();
-  if (auth && auth.user.id === id) {
-    updateAuthUser(updatedUser);
-  }
-  return updatedUser;
+  return res.data as User;
 }
 
 /**
@@ -57,9 +53,10 @@ export async function updateUser(
  */
 export async function getUserPublications(
   id: number,
-  params?: { page?: number; per_page?: number }
+  params?: { page?: number; per_page?: number },
+  client: AxiosInstance = http
 ): Promise<PaginatedPublications> {
-  const res = await http.get<PaginatedPublications>(
+  const res = await client.get<PaginatedPublications>(
     `/users/${id}/publications`,
     {
       params

@@ -1,6 +1,8 @@
 import { getPublication } from "@/api/publications";
 import { loader, meta } from "@/pages/publications/[slug]/index";
+import { serverApiContext, type ServerApi } from "@/server/api.server";
 import type { Contributor, Publication } from "@/types";
+import { RouterContextProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { generatePublicationMetaTags } from "./publications";
 
@@ -177,12 +179,16 @@ describe("generatePublicationMetaTags", () => {
     async ({ title, subtitle, expectedTitle, expectedSubtitle }) => {
       const publication = buildPublication({ title, subtitle });
       vi.mocked(getPublication).mockResolvedValue(publication);
+      const context = new RouterContextProvider();
+      context.set(serverApiContext, {} as ServerApi);
+      const url = `https://thestacks.org/publications/${publication.slug}`;
 
       const data = await loader({
+        context,
         params: { slug: publication.slug },
-        request: new Request(
-          `https://thestacks.org/publications/${publication.slug}`
-        )
+        pattern: "/publications/:slug",
+        request: new Request(url),
+        url: new URL(url)
       });
 
       expect(data?.title).toBe(expectedTitle);

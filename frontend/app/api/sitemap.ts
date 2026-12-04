@@ -1,9 +1,11 @@
 import { http } from "@/api/client";
+import { AxiosInstance } from "axios";
 
 export async function getSitemap(
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  client: AxiosInstance = http
 ): Promise<string> {
-  const res = await http.get<string>("/sitemap", {
+  const res = await client.get<string>("/sitemap", {
     responseType: "text",
     headers
   });
@@ -11,9 +13,10 @@ export async function getSitemap(
 }
 
 export async function getSitemapPublications(
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  client: AxiosInstance = http
 ): Promise<string> {
-  const res = await http.get<string>("/sitemap/publications", {
+  const res = await client.get<string>("/sitemap/publications", {
     responseType: "text",
     headers
   });
@@ -21,9 +24,10 @@ export async function getSitemapPublications(
 }
 
 export async function getSitemapUsers(
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  client: AxiosInstance = http
 ): Promise<string> {
-  const res = await http.get<string>("/sitemap/users", {
+  const res = await client.get<string>("/sitemap/users", {
     responseType: "text",
     headers
   });
@@ -31,9 +35,10 @@ export async function getSitemapUsers(
 }
 
 export async function getSitemapOrganizations(
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  client: AxiosInstance = http
 ): Promise<string> {
-  const res = await http.get<string>("/sitemap/organizations", {
+  const res = await client.get<string>("/sitemap/organizations", {
     responseType: "text",
     headers
   });

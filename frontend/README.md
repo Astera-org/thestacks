@@ -46,7 +46,7 @@ As of January 2026, there is no workflow for local setup of the backend server a
 
 The frontend is deployed on Vercel. This means that every branch (as well as every commit) in the repository will generate a preview deployment. Deployments require the following environment variables to be set in Vercel:
 
-- `VITE_BACKEND_URL`: The URL of the backend server to connect to (e.g. `https://api.thestacks.org` for production).
+- `BACKEND_URL`: The URL of the backend server to connect to (e.g. `https://api.thestacks.org` for production).
 
 The URLs should **not** have a trailing slash. They are used in places where it is not possible to modify the input value, so there is this annoying restriction.
 

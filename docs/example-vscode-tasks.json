@@ -8,7 +8,7 @@
       "problemMatcher": [],
       "options": {
         "env": {
-          "VITE_BACKEND_URL": "http://localhost:7001"
+          "BACKEND_URL": "http://localhost:7001"
         }
       },
       "label": "Local Backend",
@@ -20,7 +20,7 @@
       "problemMatcher": [],
       "options": {
         "env": {
-          "VITE_BACKEND_URL": "https://api.staging.thestacks.org"
+          "BACKEND_URL": "https://api.staging.thestacks.org"
         }
       },
       "label": "Staging Backend",

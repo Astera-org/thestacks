@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Node, so the default `apiClient` uses its absolute SSR base URL.
 import { RequestError } from "@/api/errors";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { apiClient, createApiClient, unwrap } from "./client";

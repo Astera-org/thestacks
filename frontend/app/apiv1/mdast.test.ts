@@ -1,12 +1,12 @@
 // @vitest-environment node
-// Node, so `apiClient` uses its SSR base URL, as the publication loader does.
 import { RequestError } from "@/api/errors";
 import v2 from "@test/fixtures/mystmd/sample.v2.mdast.json";
 import v3 from "@test/fixtures/mystmd/sample.v3.mdast.json";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDraftMdast, getPublicationMdast, MDAST_ACCEPT } from "./mdast";
 
-// `apiClient` looks up the global fetch per request, so stubbing it is enough.
+// The default client looks up the global fetch per request, so stubbing it is
+// enough.
 const fetchMock = vi.fn<(request: Request) => Promise<Response>>();
 
 beforeEach(() => vi.stubGlobal("fetch", fetchMock));

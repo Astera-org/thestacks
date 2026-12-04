@@ -1,11 +1,8 @@
 import { User } from "@/types";
 import { createContext, useContext } from "react";
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: User | null;
-  accessToken: string | null;
-  refreshToken: string | null;
-  login: (user: User, access: string, refresh: string) => void;
   logout: () => Promise<void>;
   setUser: (user: User) => void;
   isPending: boolean;

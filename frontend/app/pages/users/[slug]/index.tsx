@@ -7,30 +7,31 @@ import { Pagination } from "@/components/stacks-ui/Pagination";
 import useAppNavigate from "@/hooks/useAppNavigate";
 import { usePaginationTransition } from "@/hooks/usePaginationTransition";
 import { formatDate } from "@/lib/utils";
+import { serverApiContext } from "@/server/api.server";
 import { PaginatedPublications, User } from "@/types";
 import { useCallback } from "react";
 import { redirect, useLocation, useSearchParams } from "react-router";
+import { Route } from "./+types/index";
 
 const NUM_PUBLICATIONS_PER_PAGE = 9;
 
-export async function loader({
-  params,
-  request
-}: {
-  params: { slug: string };
-  request: Request;
-}) {
+export async function loader({ context, params, request }: Route.LoaderArgs) {
   try {
     const username = params.slug;
     const url = new URL(request.url);
     const pageParam = url.searchParams.get("page");
     const page = pageParam ? Math.max(1, parseInt(pageParam, 10) || 1) : 1;
+    const { v0Http } = context.get(serverApiContext);
 
-    const user = await getUser(username);
-    const userPublications = await getUserPublications(user.id, {
-      page,
-      per_page: NUM_PUBLICATIONS_PER_PAGE
-    });
+    const user = await getUser(username, v0Http);
+    const userPublications = await getUserPublications(
+      user.id,
+      {
+        page,
+        per_page: NUM_PUBLICATIONS_PER_PAGE
+      },
+      v0Http
+    );
 
     return { user, userPublications, page };
   } catch (error) {
