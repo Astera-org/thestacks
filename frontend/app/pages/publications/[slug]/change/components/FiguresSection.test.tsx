@@ -64,12 +64,39 @@ const FAILED_UPLOAD: ImportStatusResponse = {
   ],
 };
 
+const DOC_URL = "https://docs.google.com/document/d/doc/edit";
+const SERVICE_EMAIL = "importer@example.iam.gserviceaccount.com";
+
+/** `FAILED_UPLOAD`, with the given error and the service account's address. */
+function unsharedUpload(
+  code: "unavailable" | "download-blocked" = "unavailable"
+): ImportStatusResponse {
+  const [upload] = FAILED_UPLOAD.uploads;
+  return {
+    ...FAILED_UPLOAD,
+    uploads: [
+      {
+        ...upload,
+        error: {
+          code,
+          message: "The source couldn't be fetched.",
+          resolutions: [
+            { type: "share", provider: "google", principal: SERVICE_EMAIL },
+            { type: "make-public", provider: "google" },
+          ],
+        },
+      },
+    ],
+  };
+}
+
 function renderSection({
   body = BODY,
   collapsed = false,
   isReadOnly = false,
   uploadState = FAILED_UPLOAD,
   uploadsLoading = false,
+  onReimport = vi.fn(),
   onShowInEditor = vi.fn(),
 }: {
   body?: string;
@@ -77,6 +104,7 @@ function renderSection({
   isReadOnly?: boolean;
   uploadState?: ImportStatusResponse;
   uploadsLoading?: boolean;
+  onReimport?: (url: string) => Promise<void>;
   onShowInEditor?: () => void;
 } = {}) {
   return render(
@@ -88,8 +116,16 @@ function renderSection({
         isLoading: uploadsLoading,
       })}
       isReadOnly={isReadOnly}
-      publication={{ id: "p1", body, mediaAssets: [ASSET] } as PublicationV1}
+      publication={
+        {
+          id: "p1",
+          body,
+          mediaAssets: [ASSET],
+          importDocument: { format: "gdoc", url: DOC_URL },
+        } as PublicationV1
+      }
       status={{ status: "saved", lastUpdated: null }}
+      onReimport={onReimport}
       onShowInEditor={onShowInEditor}
       onToggleCollapse={vi.fn()}
     />
@@ -286,5 +322,58 @@ describe("FiguresSection", () => {
       "figure-14-1",
       "figure-20-1",
     ]);
+  });
+
+  describe("Drive files not shared with the service account", () => {
+    it("explains once, in a notice above the figures", () => {
+      renderSection({ uploadState: unsharedUpload() });
+
+      const alert = screen.getByRole("alert");
+      expect(alert.textContent).toContain(
+        "1 figure couldn't be copied from Google Drive"
+      );
+      expect(within(alert).getByText(SERVICE_EMAIL)).toBeTruthy();
+      expect(
+        within(alert)
+          .getByRole("link", { name: /Figure 1/ })
+          .getAttribute("href")
+      ).toBe("https://drive.google.com/file/d/abc/view");
+
+      const [failed] = rows();
+      expect(failed?.text).toContain("Not shared with The Stacks");
+      expect(failed?.text).not.toContain(SERVICE_EMAIL);
+    });
+
+    it("re-syncs the linked doc from the notice", () => {
+      const onReimport = vi.fn().mockResolvedValue(undefined);
+      renderSection({ uploadState: unsharedUpload(), onReimport });
+
+      fireEvent.click(screen.getByRole("button", { name: "Re-sync doc" }));
+
+      expect(onReimport).toHaveBeenCalledWith(DOC_URL);
+    });
+
+    it("can't re-sync while the body can't be edited", () => {
+      renderSection({ uploadState: unsharedUpload(), isReadOnly: true });
+
+      const button = screen.getByRole<HTMLButtonElement>("button", {
+        name: "Re-sync doc",
+      });
+      expect(button.disabled).toBe(true);
+    });
+
+    it("keeps the import's message when there's no address to share with", () => {
+      renderSection({ uploadState: FAILED_UPLOAD });
+
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(rows()[0]?.text).toContain("The source couldn't be fetched.");
+    });
+
+    it("leaves failures sharing won't fix to their rows", () => {
+      renderSection({ uploadState: unsharedUpload("download-blocked") });
+
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(rows()[0]?.text).toContain("The source couldn't be fetched.");
+    });
   });
 });

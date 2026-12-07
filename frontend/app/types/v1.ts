@@ -41,7 +41,7 @@ type GeneratedContributor = GeneratedPublication["contributors"][number];
 export type ContributorV1 = GeneratedContributor & {
   orcid?: string | null;
   username?: string;
-  iconColor?: string;
+  iconColor?: string | null;
 };
 
 export type ContributorAffiliationV1 =

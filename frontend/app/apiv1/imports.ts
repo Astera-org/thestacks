@@ -29,3 +29,23 @@ export async function getImport(
     apiClient.GET("/imports/{id}", { params: { path: { id: importId } } })
   );
 }
+
+/** What the server can import, and how to give it access to a private file. */
+export type ImportersResponse = Schemas["ImportersResponse"];
+
+export async function getImporters(): Promise<ImportersResponse> {
+  return unwrap(apiClient.GET("/importers"));
+}
+
+/**
+ * The address to share a private file with, for the provider that handles
+ * `host`; undefined when the server can only read public files there.
+ */
+export function shareAddressFor(
+  importers: ImportersResponse,
+  host: string
+): string | undefined {
+  const provider = importers.providers.find((p) => p.hosts.includes(host));
+  const share = provider?.access.find((a) => a.type === "share");
+  return share?.principal;
+}

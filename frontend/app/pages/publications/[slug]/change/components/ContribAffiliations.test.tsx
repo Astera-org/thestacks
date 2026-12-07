@@ -8,7 +8,14 @@ import { describe, expect, it, vi } from "vitest";
 import ContribAffiliations from "./ContribAffiliations";
 
 function org(id: string, name: string): CandidateOrgV1 {
-  return { id, name, slug: id, avatar: null, doiMintingEnabled: null };
+  return {
+    id,
+    name,
+    slug: id,
+    avatar: null,
+    doiMintingEnabled: null,
+    rorId: null,
+  };
 }
 
 const ORGS = [org("o1", "Arcadia Science"), org("o2", "Astera Institute")];

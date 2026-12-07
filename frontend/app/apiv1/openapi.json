@@ -294,6 +294,12 @@
                 "avatar": {
                   "type": ["string", "null"]
                 },
+                "orcid": {
+                  "type": ["string", "null"]
+                },
+                "iconColor": {
+                  "type": ["string", "null"]
+                },
                 "inByline": {
                   "type": ["boolean", "null"]
                 },
@@ -331,6 +337,7 @@
                 "firstName",
                 "lastName",
                 "avatar",
+                "orcid",
                 "inByline",
                 "priority",
                 "affiliations"
@@ -408,6 +415,78 @@
           }
         },
         "required": ["rel", "href"]
+      },
+      "ResolvableError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "resolutions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessOption"
+            },
+            "description": "Ways the user can fix the error; any one of them is enough. Listed in the order we recommend. Only options that would work on this server are listed, e.g. `share` only when it has a working service account."
+          }
+        },
+        "required": ["message"],
+        "description": "An error the user may be able to fix themselves, e.g. by sharing a file. `resolutions` is absent when we know of no fix."
+      },
+      "AccessOption": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ShareAccessOption"
+          },
+          {
+            "$ref": "#/components/schemas/MakePublicAccessOption"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "share": "#/components/schemas/ShareAccessOption",
+            "make-public": "#/components/schemas/MakePublicAccessOption"
+          }
+        },
+        "description": "One way to let the server read a file. Clients should ignore options with a `type` they don't know, as more may be added."
+      },
+      "ShareAccessOption": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["share"]
+          },
+          "provider": {
+            "type": "string",
+            "description": "Whose sharing rules apply to the file, e.g. `google`. Matches an `id` in `GET /importers`' `providers`.",
+            "example": "google"
+          },
+          "principal": {
+            "type": "string",
+            "description": "Who to share the file with, e.g. an email address.",
+            "example": "importer@project.iam.gserviceaccount.com"
+          }
+        },
+        "required": ["type", "provider", "principal"],
+        "description": "Share the file with `principal` (view access is enough). The file can stay private to everyone else."
+      },
+      "MakePublicAccessOption": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["make-public"]
+          },
+          "provider": {
+            "type": "string",
+            "description": "Whose sharing rules apply to the file, e.g. `google`. Matches an `id` in `GET /importers`' `providers`.",
+            "example": "google"
+          }
+        },
+        "required": ["type", "provider"],
+        "description": "Let anyone with the link view the file, e.g. Google's “Anyone with the link can view”."
       },
       "PublicationDoiInfo": {
         "type": "object",
@@ -1770,16 +1849,148 @@
               "retries-exhausted",
               "failed",
               "media-type-mismatch",
-              "too-large"
+              "too-large",
+              "download-blocked",
+              "download-quota-exceeded"
             ]
           },
           "message": {
             "type": "string",
             "description": "Can be shown to the user."
+          },
+          "resolutions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessOption"
+            },
+            "description": "Ways the user can fix the error; any one of them is enough. Listed in the order we recommend. Only options that would work on this server are listed, e.g. `share` only when it has a working service account."
           }
         },
         "required": ["code", "message"],
         "description": "Why the upload failed; set once `status` is `failed`."
+      },
+      "ImportersResponse": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportProvider"
+            }
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFormatInfo"
+            }
+          },
+          "media": {
+            "$ref": "#/components/schemas/MediaSupport"
+          }
+        },
+        "required": ["providers", "formats", "media"]
+      },
+      "ImportProvider": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "google"
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hosts whose files this provider's access rules apply to.",
+            "example": ["docs.google.com", "drive.google.com"]
+          },
+          "access": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccessOption"
+            },
+            "description": "Ways to let the server read a private file, in the order we recommend. A failed import or publish lists the ones that apply to it in its error's `resolutions`."
+          }
+        },
+        "required": ["id", "hosts", "access"],
+        "description": "A service documents and media can be imported from."
+      },
+      "ImportFormatInfo": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The `format.type` to send to `POST /imports`.",
+            "example": "gdoc"
+          },
+          "accepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormatAccepts"
+            }
+          }
+        },
+        "required": ["type", "accepts"]
+      },
+      "FormatAccepts": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/UrlFormatAccepts"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "source",
+          "mapping": {
+            "url": "#/components/schemas/UrlFormatAccepts"
+          }
+        },
+        "description": "How a format is recognised from one kind of `source`. Clients should ignore entries with a `source` they don't know, as more will be added."
+      },
+      "UrlFormatAccepts": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": ["url"]
+          },
+          "urlPatterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "URLs this format is detected from, in URLPattern syntax. Good for checking a link as the user types; the server decides on import.",
+            "example": ["https://docs.google.com/document/d/:id{/*}?"]
+          }
+        },
+        "required": ["source", "urlPatterns"]
+      },
+      "MediaSupport": {
+        "type": "object",
+        "properties": {
+          "mediaTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "MIME types of embedded media the server can copy.",
+            "example": ["image/png", "video/mp4"]
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "File extensions of embedded media the server can copy.",
+            "example": [".png", ".mp4"]
+          },
+          "maxBytes": {
+            "type": "integer",
+            "description": "The largest media file the server will copy."
+          }
+        },
+        "required": ["mediaTypes", "extensions", "maxBytes"],
+        "description": "Media embedded in a document, copied when it's imported or published."
       }
     },
     "parameters": {}
@@ -4241,6 +4452,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -4284,6 +4501,7 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
                               "affiliations"
@@ -4774,6 +4992,10 @@
                         "versions",
                         "mediaAssets"
                       ]
+                    },
+                    "canEdit": {
+                      "type": "boolean",
+                      "description": "Whether the caller may edit the publication's draft, by the same rule as `PATCH .../id/{id}/draft`. Only included if there is a session."
                     }
                   },
                   "required": ["publication"]
@@ -5100,6 +5322,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -5135,6 +5363,9 @@
                                     "avatar"
                                   ]
                                 }
+                              },
+                              "username": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -5143,9 +5374,11 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
-                              "affiliations"
+                              "affiliations",
+                              "username"
                             ]
                           }
                         },
@@ -7178,6 +7411,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -7213,6 +7452,9 @@
                                     "avatar"
                                   ]
                                 }
+                              },
+                              "username": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -7221,9 +7463,11 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
-                              "affiliations"
+                              "affiliations",
+                              "username"
                             ]
                           }
                         },
@@ -7792,9 +8036,16 @@
                         },
                         "required": ["path", "message"]
                       }
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Link"
+                      },
+                      "description": "`edit`: where to edit and publish the draft in the web UI."
                     }
                   },
-                  "required": ["publication"]
+                  "required": ["publication", "links"]
                 }
               },
               "text/markdown; variant=myst": {
@@ -8412,6 +8663,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -8447,6 +8704,9 @@
                                     "avatar"
                                   ]
                                 }
+                              },
+                              "username": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -8455,9 +8715,11 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
-                              "affiliations"
+                              "affiliations",
+                              "username"
                             ]
                           }
                         },
@@ -12729,13 +12991,7 @@
                       "type": "object",
                       "properties": {
                         "mediaAssets": {
-                          "type": "object",
-                          "properties": {
-                            "message": {
-                              "type": "string"
-                            }
-                          },
-                          "required": ["message"]
+                          "$ref": "#/components/schemas/ResolvableError"
                         }
                       },
                       "required": ["mediaAssets"],
@@ -12985,6 +13241,9 @@
                           "avatar": {
                             "type": ["string", "null"]
                           },
+                          "rorId": {
+                            "type": ["string", "null"]
+                          },
                           "doiMintingEnabled": {
                             "type": ["boolean", "null"]
                           }
@@ -12994,6 +13253,7 @@
                           "name",
                           "slug",
                           "avatar",
+                          "rorId",
                           "doiMintingEnabled"
                         ]
                       }
@@ -15448,7 +15708,7 @@
             }
           },
           "400": {
-            "description": "The draft's `body` field could not be persisted, e.g. embedded media in the body failed to upload.",
+            "description": "The draft's `body` field could not be persisted because embedded media in it can't be copied, e.g. it's private or no longer exists. Retrying won't help until the media is fixed. For a private Google Drive file, `errors.mediaAssets.resolutions` lists how the user can give the server access.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15462,13 +15722,7 @@
                       "type": "object",
                       "properties": {
                         "mediaAssets": {
-                          "type": "object",
-                          "properties": {
-                            "message": {
-                              "type": "string"
-                            }
-                          },
-                          "required": ["message"]
+                          "$ref": "#/components/schemas/ResolvableError"
                         }
                       },
                       "required": ["mediaAssets"],
@@ -15668,6 +15922,39 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Embedded media in the draft's `body` couldn't be copied because of a failure that may clear up on its own, e.g. its host is unavailable or rate-limiting the server, or the server couldn't authenticate to Google Drive. Nothing was published; retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["application_error"]
+                    },
+                    "errors": {
+                      "type": "object",
+                      "properties": {
+                        "mediaAssets": {
+                          "type": "object",
+                          "properties": {
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["message"]
+                        }
+                      },
+                      "required": ["mediaAssets"],
+                      "minProperties": 1
+                    }
+                  },
+                  "required": ["type", "errors"]
+                }
+              }
+            }
           }
         }
       }
@@ -15743,6 +16030,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -15786,6 +16079,7 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
                               "affiliations"
@@ -16276,6 +16570,10 @@
                         "versions",
                         "mediaAssets"
                       ]
+                    },
+                    "canEdit": {
+                      "type": "boolean",
+                      "description": "Whether the caller may edit the publication's draft, by the same rule as `PATCH .../id/{id}/draft`. Only included if there is a session."
                     }
                   },
                   "required": ["publication"]
@@ -16597,12 +16895,13 @@
       "get": {
         "tags": ["publications"],
         "summary": "Get a publication by slug",
-        "description": "Returns the latest published version of a publication, identified by slug. A deleted publication that once had a DOI-bearing version still resolves here, always to that last published version, so the DOI keeps working. Responds with JSON by default; append `.md` to `slug` (e.g. `foo-bar.md`) or send `Accept: text/markdown` for a clean Markdown rendering intended for AI agents/crawlers. An explicit `.md`/`.json` suffix always wins over the `Accept` header.",
-        "x-stability-level": "alpha",
+        "description": "Returns the latest published version of a publication, identified by slug. A deleted publication that once had a DOI-bearing version still resolves here, always to that last published version, so the DOI keeps working. Responds with JSON by default; append `.md` to `slug` (e.g. `foo-bar.md`) or send `Accept: text/markdown` for a clean Markdown rendering intended for AI agents/crawlers. An explicit `.md`/`.json` suffix always wins over the `Accept` header; any other suffix fails validation.",
+        "x-stability-level": "stable",
         "parameters": [
           {
             "schema": {
               "type": "string",
+              "pattern": "^[A-Za-z0-9-]+(\\.(md|json))?$",
               "description": "The publication's slug, optionally suffixed with `.md` or `.json` to force that response format.",
               "example": "how-cells-divide"
             },
@@ -16652,6 +16951,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -16695,6 +17000,7 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
                               "affiliations"
@@ -17185,6 +17491,10 @@
                         "versions",
                         "mediaAssets"
                       ]
+                    },
+                    "canEdit": {
+                      "type": "boolean",
+                      "description": "Whether the caller may edit the publication's draft, by the same rule as `PATCH .../id/{id}/draft`. Only included if there is a session."
                     }
                   },
                   "required": ["publication"]
@@ -17267,6 +17577,88 @@
                     }
                   },
                   "required": ["type", "errors"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request's path parameters, query, headers, cookies, or body failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["validation_error"]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": ["error", "warning"]
+                          },
+                          "range": {
+                            "type": "object",
+                            "properties": {
+                              "startLine": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "startColumn": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "endLine": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "endColumn": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            },
+                            "required": [
+                              "startLine",
+                              "startColumn",
+                              "endLine",
+                              "endColumn"
+                            ]
+                          }
+                        },
+                        "required": ["path", "message"]
+                      }
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["type", "errors", "error"]
                 }
               }
             }
@@ -17523,6 +17915,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -17566,6 +17964,7 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
                               "affiliations"
@@ -18056,6 +18455,10 @@
                         "versions",
                         "mediaAssets"
                       ]
+                    },
+                    "canEdit": {
+                      "type": "boolean",
+                      "description": "Whether the caller may edit the publication's draft, by the same rule as `PATCH .../id/{id}/draft`. Only included if there is a session."
                     }
                   },
                   "required": ["publication"]
@@ -23280,6 +23683,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -23326,6 +23735,7 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
                               "affiliations",
@@ -23856,6 +24266,10 @@
                               "required": ["type", "content"]
                             }
                           ]
+                        },
+                        "importDocumentFormat": {
+                          "type": ["string", "null"],
+                          "description": "The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported."
                         }
                       },
                       "required": [
@@ -23887,7 +24301,8 @@
                         "versions",
                         "mediaAssets",
                         "commentsCount",
-                        "doiMetadata"
+                        "doiMetadata",
+                        "importDocumentFormat"
                       ]
                     }
                   },
@@ -24069,6 +24484,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -24115,6 +24536,7 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
                               "affiliations",
@@ -24645,6 +25067,10 @@
                               "required": ["type", "content"]
                             }
                           ]
+                        },
+                        "importDocumentFormat": {
+                          "type": ["string", "null"],
+                          "description": "The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported."
                         }
                       },
                       "required": [
@@ -24676,7 +25102,8 @@
                         "versions",
                         "mediaAssets",
                         "commentsCount",
-                        "doiMetadata"
+                        "doiMetadata",
+                        "importDocumentFormat"
                       ]
                     }
                   },
@@ -24944,6 +25371,12 @@
                               "avatar": {
                                 "type": ["string", "null"]
                               },
+                              "orcid": {
+                                "type": ["string", "null"]
+                              },
+                              "iconColor": {
+                                "type": ["string", "null"]
+                              },
                               "inByline": {
                                 "type": ["boolean", "null"]
                               },
@@ -24990,6 +25423,7 @@
                               "firstName",
                               "lastName",
                               "avatar",
+                              "orcid",
                               "inByline",
                               "priority",
                               "affiliations",
@@ -25520,6 +25954,10 @@
                               "required": ["type", "content"]
                             }
                           ]
+                        },
+                        "importDocumentFormat": {
+                          "type": ["string", "null"],
+                          "description": "The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported."
                         }
                       },
                       "required": [
@@ -25551,7 +25989,8 @@
                         "versions",
                         "mediaAssets",
                         "commentsCount",
-                        "doiMetadata"
+                        "doiMetadata",
+                        "importDocumentFormat"
                       ]
                     }
                   },
@@ -27414,7 +27853,7 @@
             }
           },
           "403": {
-            "description": "The caller can't create publications (or edit the target publication), or the source document isn't accessible to Raven (e.g. a private document).",
+            "description": "The caller can't create publications (or edit the target publication), or the server can't read the source document (e.g. it's private). `errors.source.resolutions` lists how the user can give the server access.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27437,13 +27876,7 @@
                           "required": ["message"]
                         },
                         "source": {
-                          "type": "object",
-                          "properties": {
-                            "message": {
-                              "type": "string"
-                            }
-                          },
-                          "required": ["message"]
+                          "$ref": "#/components/schemas/ResolvableError"
                         }
                       },
                       "minProperties": 1
@@ -27455,7 +27888,7 @@
             }
           },
           "404": {
-            "description": "The source document doesn't exist, or the target publication or its draft doesn't (including a draft published or deleted while the document was being converted).",
+            "description": "The source document doesn't exist, or the target publication or its draft doesn't (including a draft published or deleted while the document was being converted). Google may report a document that isn't shared with the server as not found, so `errors.source.resolutions` may list how to give the server access.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27469,13 +27902,7 @@
                       "type": "object",
                       "properties": {
                         "source": {
-                          "type": "object",
-                          "properties": {
-                            "message": {
-                              "type": "string"
-                            }
-                          },
-                          "required": ["message"]
+                          "$ref": "#/components/schemas/ResolvableError"
                         },
                         "publication": {
                           "type": "object",
@@ -27883,6 +28310,64 @@
                     }
                   },
                   "required": ["type", "errors", "error"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/importers": {
+      "get": {
+        "tags": ["imports"],
+        "summary": "Get what can be imported",
+        "description": "Lists the document formats `POST /imports` accepts and how each is recognised, the providers files can come from and how to give the server access to a private file, and which embedded media is copied. Lets clients explain sharing before an import fails.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-stability-level": "alpha",
+        "responses": {
+          "200": {
+            "description": "What this server can import.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportersResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No authenticated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["application_error"]
+                    },
+                    "errors": {
+                      "type": "object",
+                      "properties": {
+                        "auth": {
+                          "type": "object",
+                          "properties": {
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["message"]
+                        }
+                      },
+                      "required": ["auth"],
+                      "minProperties": 1
+                    }
+                  },
+                  "required": ["type", "errors"]
                 }
               }
             }

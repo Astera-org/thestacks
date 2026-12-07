@@ -1,4 +1,4 @@
-import FormAlert from "@/components/auth/FormAlert";
+import { Alert } from "@/components/stacks-ui/Alert";
 import { Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 // Public site key, set per environment. Unset turns Turnstile off.
@@ -133,19 +133,24 @@ export default function TurnstileWidget({
   if (!TURNSTILE_SITE_KEY) return null;
   if (loadFailed) {
     return (
-      <FormAlert intent="error" className="justify-between gap-4">
-        <span>Couldn&rsquo;t load the security check.</span>
-        <button
-          type="button"
-          onClick={() => {
-            setLoadFailed(false);
-            setLoadAttempt((n) => n + 1);
-          }}
-          className="font-medium underline underline-offset-4"
-        >
-          Try again
-        </button>
-      </FormAlert>
+      <Alert
+        intent="error"
+        variant="form"
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setLoadFailed(false);
+              setLoadAttempt((n) => n + 1);
+            }}
+            className="font-medium underline underline-offset-4"
+          >
+            Try again
+          </button>
+        }
+      >
+        Couldn&rsquo;t load the security check.
+      </Alert>
     );
   }
   return <div ref={containerRef} className="min-h-[65px] w-full" />;

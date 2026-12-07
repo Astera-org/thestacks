@@ -31,6 +31,8 @@ describe("ContribRow", () => {
       inByline: null,
       priority: null,
       affiliations: [],
+      orcid: null,
+      username: "doe_username",
     });
 
     expect(screen.queryByText(/null/)).toBeNull();

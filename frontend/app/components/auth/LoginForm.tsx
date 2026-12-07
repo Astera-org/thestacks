@@ -1,8 +1,8 @@
 import { login as apiLogin } from "@/api/auth";
-import FormAlert from "@/components/auth/FormAlert";
 import GoogleLogo from "@/components/icons/GoogleLogo";
 import OrcidLogo from "@/components/icons/OrcidLogo";
 import Link from "@/components/Link";
+import { Alert } from "@/components/stacks-ui/Alert";
 import Button from "@/components/stacks-ui/Button";
 import Input from "@/components/stacks-ui/Input";
 import { getAuthRedirectPath, withAuthRedirect } from "@/lib/navigation";
@@ -144,9 +144,9 @@ export default function LoginForm({
         {/* Result of following an email verification link. Kept through
             failed login attempts; a successful login navigates away. */}
         {verificationNotice && !mutation.isSuccess && (
-          <FormAlert intent={verificationNotice.intent}>
+          <Alert variant="form" intent={verificationNotice.intent}>
             {verificationNotice.message}
-          </FormAlert>
+          </Alert>
         )}
 
         {/* Username or email. */}
@@ -222,13 +222,17 @@ export default function LoginForm({
         </Button>
 
         {/* Global error from server. */}
-        {errorMsg && <FormAlert intent="error">{errorMsg}</FormAlert>}
+        {errorMsg && (
+          <Alert variant="form" intent="error">
+            {errorMsg}
+          </Alert>
+        )}
 
         {/* Success (debug-only preview; real success redirects). */}
         {DEBUG.success && (
-          <FormAlert intent="success">
+          <Alert variant="form" intent="success">
             Logged in successfully. Redirecting...
-          </FormAlert>
+          </Alert>
         )}
 
         {/* TODO (#30): Implement Google OAuth. */}

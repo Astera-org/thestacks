@@ -25,10 +25,12 @@ function contributor(overrides: Partial<ContributorV1> = {}): ContributorV1 {
     roles: ["Writing"],
     firstName: "Ada",
     lastName: "Lovelace",
+    username: "adalovelace",
     avatar: null,
     inByline: true,
     priority: 1,
     affiliations: [],
+    orcid: overrides.orcid ?? null,
     ...overrides,
   };
 }

@@ -1,7 +1,9 @@
+import { ImportFailure, importFailureOf } from "@/api/errors";
 import GoogleDocsIcon from "@/components/icons/GoogleDocs";
 import Button from "@/components/stacks-ui/Button";
 import Chip from "@/components/stacks-ui/Chip";
 import Dialog from "@/components/stacks-ui/Dialog";
+import { ImportFailureAlert } from "@/components/stacks-ui/ImportFailureAlert";
 import { Commit } from "@/hooks/use-edit-publication/types";
 import { useCallback, useId, useState } from "react";
 import type { LinkedGoogleDoc } from "../linked-google-doc";
@@ -28,21 +30,25 @@ export default function SwitchDocModal({
   const errorId = useId();
   const [loading, setLoading] = useState<"remove" | "update" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Import failures from a doc not shared with us get the full alert instead.
+  const [shareFailure, setShareFailure] = useState<ImportFailure | null>(null);
   const [url, setUrl] = useState("");
 
   const updateImportDocument = useCallback(
     async (url: string) => {
       setLoading("update");
       setError(null);
+      setShareFailure(null);
       try {
         await onReimport(url);
         onClose();
       } catch (e) {
-        setError(
-          e instanceof Error
-            ? e.message
-            : "Unable to import the Google Doc. Check that the link is shared with anyone who has it, then try again."
+        const failure = importFailureOf(
+          e,
+          "Unable to import the Google Doc. Check that the link is shared with anyone who has it, then try again."
         );
+        if (failure.serviceEmail) setShareFailure(failure);
+        else setError(failure.message);
       } finally {
         setLoading(null);
       }
@@ -53,6 +59,7 @@ export default function SwitchDocModal({
   const handleRemove = useCallback(async () => {
     setLoading("remove");
     setError(null);
+    setShareFailure(null);
     try {
       const { result } = onCommit({ importDocument: null });
       const res = await result;
@@ -160,16 +167,27 @@ export default function SwitchDocModal({
           />
           <input
             aria-describedby={error ? errorId : undefined}
-            aria-invalid={error ? true : undefined}
+            aria-invalid={error || shareFailure ? true : undefined}
             className="text-body-30 md:text-body-20 text-fg placeholder:text-fg-muted min-w-0 flex-1 bg-transparent font-mono outline-none"
             id={inputId}
             placeholder="https://docs.google.com/document/d/…"
             type="url"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              // The alert was about the old URL.
+              setShareFailure(null);
+            }}
           />
         </div>
         <FieldError id={errorId} message={error} />
+        {shareFailure && (
+          <ImportFailureAlert
+            className="mt-3"
+            failure={shareFailure}
+            title="We couldn't import that Google Doc"
+          />
+        )}
       </div>
 
       <ModalNote className="bg-gray-200">

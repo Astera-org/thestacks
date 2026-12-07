@@ -26,7 +26,7 @@ const mockedGetDraftById = vi.mocked(getDraftById);
 const mockedPatchPublicationById = vi.mocked(patchPublicationById);
 
 function makeDraftResponse(publication: PublicationV1): DraftResponse {
-  return { publication, validationErrors: [] };
+  return { publication, validationErrors: [], links: [] };
 }
 
 function makePatchResponse(
@@ -434,7 +434,10 @@ describe("useEditPublication", () => {
 
   it("records a field saved outside the PATCH when the draft has no validationErrors", async () => {
     // The API omits validationErrors for a draft that is ready to publish.
-    mockedGetDraftById.mockResolvedValue({ publication: makePublicationV1() });
+    mockedGetDraftById.mockResolvedValue({
+      publication: makePublicationV1(),
+      links: [],
+    });
 
     const { result, queryClient } = renderEditPublication();
     await waitUntilLoaded(result);
@@ -474,6 +477,7 @@ describe("useEditPublication", () => {
       mockedGetDraftById.mockResolvedValue({
         publication: makePublicationV1({ title: "", contributors: [] }),
         validationErrors: [mediaWarning, serverBylineError],
+        links: [],
       });
 
       const { result } = renderEditPublication();
@@ -510,6 +514,7 @@ describe("useEditPublication", () => {
       mockedGetDraftById.mockResolvedValue({
         publication: makePublicationV1(publishable),
         validationErrors: [mediaWarning],
+        links: [],
       });
 
       const { result } = renderEditPublication();

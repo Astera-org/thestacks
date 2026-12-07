@@ -27,7 +27,12 @@ export function isWarning(issue: ValidationIssue): boolean {
 
 export type ApiError =
   | { kind: "validation"; issues: ValidationIssue[]; message: string }
-  | { kind: "http"; status: number; message: string }
+  | {
+      kind: "http";
+      status: number;
+      message: string;
+      serviceAccountEmail?: string;
+    }
   | { kind: "network"; message: string };
 
 const GENERIC_MESSAGE = "Something went wrong. Please try again.";
@@ -116,6 +121,29 @@ function firstKeyedErrorMessage(data: unknown): string | undefined {
     .find((message): message is string => typeof message === "string");
 }
 
+/**
+ * The address to share a private file with, from the first `share` option in
+ * an `application_error`'s `resolutions`, e.g.
+ * `{ errors: { source: { message, resolutions: [{ type: "share", principal }] } } }`.
+ */
+function shareAddressFromPayload(data: unknown): string | undefined {
+  if ((data as any)?.type !== "application_error") return undefined;
+  const errors = (data as any)?.errors;
+  if (typeof errors !== "object" || errors === null || Array.isArray(errors)) {
+    return undefined;
+  }
+  for (const entry of Object.values(errors)) {
+    const resolutions = (entry as any)?.resolutions;
+    if (!Array.isArray(resolutions)) continue;
+    const share = resolutions.find(
+      (option) =>
+        option?.type === "share" && typeof option.principal === "string"
+    );
+    if (share) return share.principal;
+  }
+  return undefined;
+}
+
 function flatMessageFromPayload(data: unknown): string | null {
   const serverMsg =
     (data as any)?.error ||
@@ -158,8 +186,9 @@ export function classifyResponse(status: number, data: unknown): ApiError {
     };
   }
 
+  const serviceAccountEmail = shareAddressFromPayload(data);
   const message = flatMessageFromPayload(data) ?? GENERIC_MESSAGE;
-  return { kind: "http", status, message };
+  return { kind: "http", status, message, serviceAccountEmail };
 }
 
 /**
@@ -172,6 +201,28 @@ export function isForbidden(error: unknown): boolean {
     error.apiError.kind === "http" &&
     error.apiError.status === StatusCodes.FORBIDDEN
   );
+}
+
+export function serviceAccountEmailOf(error: unknown): string | undefined {
+  return (
+    (error instanceof RequestError &&
+      error.apiError.kind === "http" &&
+      error.apiError.serviceAccountEmail) ||
+    undefined
+  );
+}
+
+/** An import that failed; `serviceEmail` is set when the doc wasn't shared with us. */
+export type ImportFailure = { message: string; serviceEmail: string | null };
+
+export function importFailureOf(
+  error: unknown,
+  fallback: string
+): ImportFailure {
+  return {
+    message: error instanceof Error ? error.message : fallback,
+    serviceEmail: serviceAccountEmailOf(error) ?? null
+  };
 }
 
 /**

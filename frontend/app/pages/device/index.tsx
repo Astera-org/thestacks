@@ -1,5 +1,5 @@
 import AuthCardShell from "@/components/auth/AuthCardShell";
-import FormAlert from "@/components/auth/FormAlert";
+import { Alert } from "@/components/stacks-ui/Alert";
 import Button from "@/components/stacks-ui/Button";
 import Input from "@/components/stacks-ui/Input";
 import useAppNavigate from "@/hooks/useAppNavigate";
@@ -246,7 +246,9 @@ export default function DevicePage() {
 
         {error && (
           <>
-            <FormAlert className="mt-6">{error}</FormAlert>
+            <Alert variant="form" className="mt-6">
+              {error}
+            </Alert>
             <button
               className="text-carbon-500 hover:text-fg text-body-20 mt-4 w-full text-center font-mono transition-colors"
               type="button"

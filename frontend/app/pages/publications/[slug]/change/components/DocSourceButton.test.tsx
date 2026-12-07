@@ -1,3 +1,4 @@
+import { ImportFailure } from "@/api/errors";
 import { ImportStatusResponse } from "@/apiv1/imports";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -19,9 +20,13 @@ function renderButton(
   onReimport: (url: string) => Promise<void>,
   {
     importDocument = DOC,
+    onResyncError = vi.fn(),
+    resyncError = null,
     uploadState,
   }: {
     importDocument?: LinkedGoogleDoc;
+    onResyncError?: (failure: ImportFailure | null) => void;
+    resyncError?: ImportFailure | null;
     uploadState?: ImportStatusResponse;
   } = {}
 ) {
@@ -31,8 +36,10 @@ function renderButton(
       fieldErrors={null}
       importDocument={importDocument}
       isLoading={false}
+      resyncError={resyncError}
       uploadState={uploadState}
       onReimport={onReimport}
+      onResyncError={onResyncError}
       onSwitch={vi.fn()}
     />
   );
@@ -60,14 +67,32 @@ describe("DocSourceButton", () => {
     await waitFor(() => screen.getByRole("button", { name: "Sync" }));
   });
 
-  it("says why a re-sync failed", async () => {
-    renderButton(vi.fn().mockRejectedValue(new Error("The doc is private.")));
+  it("reports why a re-sync failed", async () => {
+    const onResyncError = vi.fn();
+    renderButton(vi.fn().mockRejectedValue(new Error("The doc is private.")), {
+      onResyncError,
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "Sync" }));
 
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "The doc is private."
+    expect(onResyncError).toHaveBeenNthCalledWith(1, null);
+    await waitFor(() =>
+      expect(onResyncError).toHaveBeenLastCalledWith({
+        message: "The doc is private.",
+        serviceEmail: null,
+      })
     );
+  });
+
+  it("offers a retry after a failed re-sync", () => {
+    const onReimport = vi.fn().mockResolvedValue(undefined);
+    renderButton(onReimport, {
+      resyncError: { message: "The doc is private.", serviceEmail: null },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry sync" }));
+
+    expect(onReimport).toHaveBeenCalledWith(DOC.url);
   });
 
   it("shows the import's media still copying as re-syncing", () => {

@@ -1,4 +1,5 @@
-import { createImport } from "@/apiv1/imports";
+import { importFailureOf, type ImportFailure } from "@/api/errors";
+import { createImport, getImporters, shareAddressFor } from "@/apiv1/imports";
 import { myDrafts, PaginatedDraftsV1 } from "@/apiv1/publications";
 import Link from "@/components/Link";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
@@ -8,6 +9,8 @@ import { ChevronRightIcon } from "@/components/icons";
 import ArrowRight from "@/components/icons/ArrowRight";
 import GoogleDocsIcon from "@/components/icons/GoogleDocs";
 import Button from "@/components/stacks-ui/Button";
+import CopyButton from "@/components/stacks-ui/CopyButton";
+import { ImportFailureAlert } from "@/components/stacks-ui/ImportFailureAlert";
 import LinkButton from "@/components/stacks-ui/LinkButton";
 import useAppNavigate from "@/hooks/useAppNavigate";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,7 +19,7 @@ import { cn } from "@/lib/utils";
 import type { ImportResultState } from "@/pages/publications/[slug]/change/use-import-result-toast";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, FileText } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
 export function meta() {
@@ -78,6 +81,19 @@ function ElapsedTime({ className }: { className?: string }) {
   );
 }
 
+/** What the import is doing, with how long it has been at it. */
+function ImportStatus({ status }: { status: string }) {
+  return (
+    <p
+      className="text-caption-30 text-fg-muted mt-3 flex min-h-5 items-center gap-3 px-2 font-mono"
+      role="status"
+    >
+      <span>{status}</span>
+      <ElapsedTime className="tabular-nums" />
+    </p>
+  );
+}
+
 // ——— Import hero ——————————————————————————————————————————
 
 function HeroLines() {
@@ -92,6 +108,36 @@ function HeroLines() {
   );
 }
 
+/** Which Docs can be imported: public ones, plus any shared with the service account. */
+function ImportHelpText({ id }: { id: string }) {
+  const { data, isPending } = useQuery({
+    queryKey: ["importers"],
+    queryFn: getImporters,
+    staleTime: Infinity
+  });
+  const email = data && shareAddressFor(data, "docs.google.com");
+
+  return (
+    <p
+      className="text-caption-30 text-fg-muted mt-3 flex min-h-6 flex-wrap items-center gap-x-1.5 px-2"
+      id={id}
+    >
+      {/* Wait for the config so the text doesn't switch once it loads. */}
+      {isPending ? null : email ? (
+        <>
+          Import a Google Doc that is public or shared with
+          <span className="text-fg font-mono break-all select-all">
+            {email}
+          </span>
+          <CopyButton text={email} tooltipContent="Copy address" />
+        </>
+      ) : (
+        "Import a public Google Doc"
+      )}
+    </p>
+  );
+}
+
 function ImportHero({
   onImportSuccess
 }: {
@@ -99,9 +145,12 @@ function ImportHero({
 }) {
   const [url, setUrl] = useState("");
   const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<ImportFailure | null>(null);
   const importing = status !== null;
+  const helpId = useId();
 
   const handleImport = useCallback(async () => {
+    setError(null);
     const trimmedUrl = url.trim();
     if (!trimmedUrl || importing) return;
     setStatus("Reading your Google Doc…");
@@ -110,11 +159,14 @@ function ImportHero({
         source: { type: "url", url: trimmedUrl }
       });
       onImportSuccess(newPub.publicationId.toLowerCase());
-    } catch (e: any) {
-      toast.error(
-        e.message ??
-          "Unable to import the Google Doc. Check that the link is shared with anyone who has it, then try again."
+    } catch (e) {
+      const failure = importFailureOf(
+        e,
+        "Unable to import the Google Doc. Check that the link is shared with anyone who has it, then try again."
       );
+      // A sharing problem gets the alert below, with the address to share with.
+      if (failure.serviceEmail) setError(failure);
+      else toast.error(failure.message);
     } finally {
       setStatus(null);
     }
@@ -152,6 +204,7 @@ function ImportHero({
             <GoogleDocsIcon className="shrink-0" height={20} width={20} />
             <span className="sr-only">Google Docs URL</span>
             <input
+              aria-describedby={helpId}
               className="text-body-30 md:text-body-20 text-fg placeholder:text-carbon-400 h-12 min-w-0 flex-1 bg-transparent font-mono outline-none"
               disabled={importing}
               placeholder="https://docs.google.com/document/d/…"
@@ -179,18 +232,15 @@ function ImportHero({
             )}
           </Button>
         </form>
-
-        <p
-          className="text-caption-30 text-fg-muted mt-3 flex min-h-5 items-center gap-3 px-2 font-mono"
-          role="status"
-        >
-          {status && (
-            <>
-              <span>{status}</span>
-              <ElapsedTime className="tabular-nums" />
-            </>
-          )}
-        </p>
+        <ImportHelpText id={helpId} />
+        {status && <ImportStatus status={status} />}
+        {error && (
+          <ImportFailureAlert
+            className="mt-3"
+            failure={error}
+            title="We couldn't import that Google Doc"
+          />
+        )}
       </div>
     </>
   );

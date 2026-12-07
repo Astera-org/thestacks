@@ -1,5 +1,5 @@
 import { elevate } from "@/api/auth";
-import FormAlert from "@/components/auth/FormAlert";
+import { Alert } from "@/components/stacks-ui/Alert";
 import Button from "@/components/stacks-ui/Button";
 import Input from "@/components/stacks-ui/Input";
 import { getAuthRedirectPath } from "@/lib/navigation";
@@ -102,7 +102,9 @@ export default function ReauthForm({ user }: ReauthFormProps) {
         </Button>
 
         {mutation.isError && (
-          <FormAlert intent="error">{mutation.error.message}</FormAlert>
+          <Alert variant="form" intent="error">
+            {mutation.error.message}
+          </Alert>
         )}
       </form>
     </>

@@ -2,6 +2,7 @@ import type { AxiosError } from "axios";
 import { describe, expect, it } from "vitest";
 import {
   classifyError,
+  importFailureOf,
   isForbidden,
   issueMessages,
   issuePath,
@@ -482,5 +483,73 @@ describe("isForbidden", () => {
   it("should be false for non-RequestError values", () => {
     expect(isForbidden(new Error("403"))).toBe(false);
     expect(isForbidden(null)).toBe(false);
+  });
+});
+
+describe("service account address", () => {
+  const email = "importer@example.iam.gserviceaccount.com";
+  const requestError = (status: number, data: unknown) => {
+    const cause = makeAxiosError({ status, data });
+    return new RequestError(classifyError(cause), cause);
+  };
+
+  it("takes the address from a `share` resolution on a private doc", () => {
+    const error = requestError(403, {
+      type: "application_error",
+      errors: {
+        source: {
+          message: "The Google document is private.",
+          resolutions: [
+            { type: "share", provider: "google", principal: email },
+            { type: "make-public", provider: "google" }
+          ]
+        }
+      }
+    });
+
+    expect(importFailureOf(error, "fallback")).toEqual({
+      message: "The Google document is private.",
+      serviceEmail: email
+    });
+  });
+
+  it("finds the `share` option wherever it is listed", () => {
+    const error = requestError(400, {
+      type: "application_error",
+      errors: {
+        mediaAssets: {
+          message: "A Drive file isn't shared.",
+          resolutions: [
+            { type: "make-public", provider: "google" },
+            { type: "share", provider: "google", principal: email }
+          ]
+        }
+      }
+    });
+
+    expect(importFailureOf(error, "fallback").serviceEmail).toBe(email);
+  });
+
+  it("has no address when only making the file public would help", () => {
+    const error = requestError(403, {
+      type: "application_error",
+      errors: {
+        source: {
+          message: "The Google document is private.",
+          resolutions: [{ type: "make-public", provider: "google" }]
+        }
+      }
+    });
+
+    expect(importFailureOf(error, "fallback").serviceEmail).toBeNull();
+  });
+
+  it("has no address when the error lists no resolutions", () => {
+    const error = requestError(404, {
+      type: "application_error",
+      errors: { source: { message: "Not found." } }
+    });
+
+    expect(importFailureOf(error, "fallback").serviceEmail).toBeNull();
   });
 });

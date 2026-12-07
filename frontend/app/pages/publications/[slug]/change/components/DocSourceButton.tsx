@@ -1,4 +1,9 @@
-import { namespaceIssueMessage, ValidationIssue } from "@/api/errors";
+import {
+  ImportFailure,
+  importFailureOf,
+  namespaceIssueMessage,
+  ValidationIssue,
+} from "@/api/errors";
 import { ImportStatusResponse } from "@/apiv1/imports";
 import GoogleDocsIcon from "@/components/icons/GoogleDocs";
 import Button from "@/components/stacks-ui/Button";
@@ -9,7 +14,15 @@ import {
 } from "@/components/stacks-ui/Popover";
 import { Commit } from "@/hooks/use-edit-publication/types";
 import { cn } from "@/lib/utils";
-import { ChevronDown, Link, Link2, Loader2, RefreshCw, X } from "lucide-react";
+import {
+  ChevronDown,
+  Link,
+  Link2,
+  Loader2,
+  RefreshCw,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { useCallback, useState } from "react";
 import type { LinkedGoogleDoc } from "../linked-google-doc";
 import FieldError from "./FieldError";
@@ -23,7 +36,9 @@ export default function DocSourceButton({
   importDocument,
   isLoading,
   onReimport,
+  onResyncError,
   onSwitch,
+  resyncError,
   uploadState,
 }: {
   commit: Commit;
@@ -33,15 +48,19 @@ export default function DocSourceButton({
   isLoading: boolean;
   /** Re-imports the doc at `url` into the draft. */
   onReimport: (url: string) => Promise<void>;
+  /** Reports a failed re-sync, or `null` when a new one starts. */
+  onResyncError: (failure: ImportFailure | null) => void;
   onSwitch: () => void;
+  /** The last re-sync's failure; the parent shows the details. */
+  resyncError: ImportFailure | null;
   uploadState: ImportStatusResponse | undefined;
 }) {
   const [_isResyncing, setIsResyncing] = useState<boolean>(false);
-  const [resyncError, setResyncError] = useState<string | null>(null);
   const [isRemovePending, setIsRemovePending] = useState<boolean>(false);
   const [open, setOpen] = useState(false);
 
   const isResyncing = _isResyncing || uploadState?.settled === false;
+  const showFailed = resyncError !== null && !isResyncing;
 
   const handleRemove = useCallback(async () => {
     try {
@@ -64,16 +83,14 @@ export default function DocSourceButton({
     if (!importDocument) return;
     try {
       setIsResyncing(true);
-      setResyncError(null);
+      onResyncError(null);
       await onReimport(importDocument.url);
     } catch (e) {
-      setResyncError(
-        e instanceof Error ? e.message : "Failed to sync document."
-      );
+      onResyncError(importFailureOf(e, "Failed to sync document."));
     } finally {
       setIsResyncing(false);
     }
-  }, [importDocument, onReimport]);
+  }, [importDocument, onReimport, onResyncError]);
 
   if (isLoading) return null;
 
@@ -83,25 +100,32 @@ export default function DocSourceButton({
   return (
     <>
       {importDocument && (
-        <div className="flex flex-col items-end gap-1">
-          <div className="flex flex-row items-center gap-2">
-            <MediaUploadStatus uploadState={uploadState} />
-            <Button
-              aria-busy={isResyncing}
-              className="gap-2"
-              disabled={disabled || isResyncing}
-              intent="outline"
-              size="sm"
-              onClick={handleResync}
-            >
+        <div className="flex flex-row items-center gap-2">
+          <MediaUploadStatus uploadState={uploadState} />
+          <Button
+            aria-busy={isResyncing}
+            className={cn(
+              "gap-2",
+              showFailed && "border-warning-900 bg-warning-700"
+            )}
+            disabled={disabled || isResyncing}
+            intent="outline"
+            size="sm"
+            onClick={handleResync}
+          >
+            {showFailed ? (
+              <TriangleAlert
+                aria-hidden
+                className="text-warning-900 size-3.5"
+              />
+            ) : (
               <RefreshCw
                 aria-hidden
                 className={cn("size-3.5", isResyncing ? "animate-spin" : "")}
               />
-              {isResyncing ? "Syncing…" : "Sync"}
-            </Button>
-          </div>
-          <FieldError announce message={resyncError} />
+            )}
+            {isResyncing ? "Syncing…" : showFailed ? "Retry sync" : "Sync"}
+          </Button>
         </div>
       )}
 

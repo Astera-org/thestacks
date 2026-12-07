@@ -10,7 +10,7 @@ interface AvatarProps {
    */
   fallback?: string;
   alt?: string;
-  iconColor?: string;
+  iconColor?: string | null;
 }
 
 function getInitials(name?: string): string | undefined {

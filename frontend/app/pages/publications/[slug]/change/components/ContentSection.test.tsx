@@ -1,9 +1,10 @@
+import { classifyResponse, RequestError } from "@/api/errors";
 import { ImportStatusResponse } from "@/apiv1/imports";
 import { SUBTITLE_TEXT_TOO_LONG_MESSAGE } from "@/lib/validators/publications/publish";
 import { ImportedFieldV1 } from "@/types/v1";
 import { makePublicationV1 } from "@test/publication";
 import { queryResult } from "@test/queryResult";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import ContentSection from "./ContentSection";
 
@@ -69,8 +70,19 @@ describe("ContentSection subtitle", () => {
   });
 });
 
-function renderWithEditedFields(editedFields: ImportedFieldV1[] | null) {
-  render(
+function renderWithEditedFields(
+  editedFields: ImportedFieldV1[] | null,
+  onReimport: (url: string) => Promise<void> = vi.fn()
+) {
+  return render(contentWithImport(editedFields, onReimport));
+}
+
+function contentWithImport(
+  editedFields: ImportedFieldV1[] | null,
+  onReimport: (url: string) => Promise<void>,
+  importId = "i1"
+) {
+  return (
     <ContentSection
       collapsed={false}
       fieldErrors={[]}
@@ -80,7 +92,7 @@ function renderWithEditedFields(editedFields: ImportedFieldV1[] | null) {
       publication={makePublicationV1({
         title: "Title",
         importDocument: {
-          id: "i1",
+          id: importId,
           format: "gdoc",
           url: "https://docs.google.com/document/d/abc/edit",
           syncDate: "2026-10-29T00:00:00.000Z",
@@ -92,7 +104,7 @@ function renderWithEditedFields(editedFields: ImportedFieldV1[] | null) {
       status={{ status: "saved", lastUpdated: null }}
       onCommit={vi.fn()}
       onFullEditorChange={vi.fn()}
-      onReimport={vi.fn()}
+      onReimport={onReimport}
       onSwitchDoc={vi.fn()}
       onToggleCollapse={vi.fn()}
     />
@@ -100,6 +112,51 @@ function renderWithEditedFields(editedFields: ImportedFieldV1[] | null) {
 }
 
 describe("ContentSection imported doc", () => {
+  it("shows the address to share with when a re-sync can't read the doc", async () => {
+    const email = "importer@example.iam.gserviceaccount.com";
+    renderWithEditedFields(
+      [],
+      vi.fn().mockRejectedValue(
+        new RequestError(
+          classifyResponse(403, {
+            type: "application_error",
+            errors: {
+              source: {
+                message: "The doc isn't shared with The Stacks.",
+                resolutions: [
+                  { type: "share", provider: "google", principal: email },
+                ],
+              },
+            },
+          }),
+          {}
+        )
+      )
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("We couldn't sync your Google Doc");
+    expect(within(alert).getByText(email)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Retry sync" })).toBeDefined();
+  });
+
+  // Re-sync from Figures or Switch doc can import the same URL successfully
+  // without going through this section's button.
+  it("drops a failed sync once another import of the same doc succeeds", async () => {
+    const onReimport = vi.fn().mockRejectedValue(new Error("Boom"));
+    const { rerender } = renderWithEditedFields([], onReimport);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sync" }));
+    await screen.findByRole("alert");
+
+    rerender(contentWithImport([], onReimport, "i2"));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry sync" })).toBeNull();
+  });
+
   it("shows when the doc was imported, not synced", () => {
     renderWithEditedFields([]);
     expect(screen.getByText(/^imported /)).toBeDefined();

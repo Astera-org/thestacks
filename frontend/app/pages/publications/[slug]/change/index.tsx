@@ -303,6 +303,7 @@ export default function ChangePublicationPage({
           isReadOnly={isReadOnly}
           publication={publication}
           status={status}
+          onReimport={reimportDoc}
           onShowInEditor={(focusRange) =>
             setFullEditor({ open: true, focusRange })
           }

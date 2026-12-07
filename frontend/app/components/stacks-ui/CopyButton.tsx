@@ -31,16 +31,25 @@ export default function CopyButton(props: CopyButtonProps) {
         type="button"
         aria-label={label}
         className={cn(
-          "bg-carbon-700 hover:bg-info-900 w-6 shrink-0 rounded-full p-1 hover:opacity-75",
+          "hover:bg-info-900 relative w-6 shrink-0 rounded-full p-1",
+          isCopied ? "bg-info-900" : "bg-carbon-700 hover:opacity-75",
           className
         )}
         onClick={handleCopy}
         {...rest}
       >
+        {/* One ping in the button's own color to confirm the copy; the default
+            animate-ping loops forever, so run the keyframes once instead. */}
+        {isCopied && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 animate-[ping_1s_cubic-bezier(0,0,0.2,1)] rounded-full bg-inherit motion-reduce:hidden"
+          />
+        )}
         {isCopied ? (
-          <CheckIcon className="text-fg-inverted h-full w-full" />
+          <CheckIcon className="text-fg-inverted relative h-full w-full" />
         ) : (
-          <CopyIcon className="text-fg-inverted h-full w-full" />
+          <CopyIcon className="text-fg-inverted relative h-full w-full" />
         )}
       </button>
     </Tooltip>

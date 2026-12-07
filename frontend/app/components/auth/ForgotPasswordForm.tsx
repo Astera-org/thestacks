@@ -1,7 +1,7 @@
 import { requestPasswordReset } from "@/api/auth";
-import FormAlert from "@/components/auth/FormAlert";
 import ChevronLeftIcon from "@/components/icons/ChevronLeft";
 import Link from "@/components/Link";
+import { Alert } from "@/components/stacks-ui/Alert";
 import Button from "@/components/stacks-ui/Button";
 import Input from "@/components/stacks-ui/Input";
 import { withAuthRedirect } from "@/lib/navigation";
@@ -141,7 +141,11 @@ export default function ForgotPasswordForm() {
             </Button>
 
             {/* Global error from server. */}
-            {errorMsg && <FormAlert intent="error">{errorMsg}</FormAlert>}
+            {errorMsg && (
+              <Alert variant="form" intent="error">
+                {errorMsg}
+              </Alert>
+            )}
           </form>
         </>
       )}

@@ -57,7 +57,7 @@ export const AddContribRow = forwardRef<
     lastAttemptKey.current = attemptKey;
     onAdd({
       userId: selectedUser.id,
-      orcid: selectedUser.orcid,
+      orcid: selectedUser.orcid ?? null,
       avatar: selectedUser.avatar ?? null,
       firstName: selectedUser.firstName,
       lastName: selectedUser.lastName,

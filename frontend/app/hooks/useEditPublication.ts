@@ -159,6 +159,7 @@ export function setDraftPublicationField<F extends keyof PublicationV1>(
             validationErrors: (prev.validationErrors ?? []).filter(
               (issue) => issue.path[0] !== field
             ),
+            links: [],
           }
         : prev
   );
@@ -391,6 +392,7 @@ export function useEditPublication(publicationId: string): UseEditPublication {
           publication: response.publication,
           validationErrors:
             response.validationErrors ?? prev?.validationErrors ?? [],
+          links: [],
         }));
         if (currentId.current !== forId) return;
         dispatch({ type: "settle", response, at: Date.now() });
@@ -665,7 +667,11 @@ export function useEditPublication(publicationId: string): UseEditPublication {
     (issues: ValidationIssue[]) => {
       queryClient.setQueryData<DraftResponse>(queryKey, (prev) =>
         prev
-          ? { publication: prev.publication, validationErrors: issues }
+          ? {
+              publication: prev.publication,
+              validationErrors: issues,
+              links: [],
+            }
           : undefined
       );
     },

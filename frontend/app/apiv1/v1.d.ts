@@ -1201,6 +1201,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -1347,6 +1349,8 @@ export interface paths {
                   };
                 };
               };
+              /** @description Whether the caller may edit the publication's draft, by the same rule as `PATCH .../id/{id}/draft`. Only included if there is a session. */
+              canEdit?: boolean;
             };
             "text/markdown": string;
           };
@@ -1617,6 +1621,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -1626,6 +1632,7 @@ export interface paths {
                     rorId: string | null;
                     avatar: string | null;
                   }[];
+                  username: string;
                 }[];
                 createdAt: string | null;
                 doi: string | null;
@@ -2141,6 +2148,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -2150,6 +2159,7 @@ export interface paths {
                     rorId: string | null;
                     avatar: string | null;
                   }[];
+                  username: string;
                 }[];
                 createdAt: string | null;
                 doi: string | null;
@@ -2305,6 +2315,8 @@ export interface paths {
                   endColumn: number;
                 };
               }[];
+              /** @description `edit`: where to edit and publish the draft in the web UI. */
+              links: components["schemas"]["Link"][];
             };
             "text/markdown; variant=myst": string;
             "application/vnd.thestacks.mdast+json": {
@@ -2808,6 +2820,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -2817,6 +2831,7 @@ export interface paths {
                     rorId: string | null;
                     avatar: string | null;
                   }[];
+                  username: string;
                 }[];
                 createdAt: string | null;
                 doi: string | null;
@@ -4245,9 +4260,7 @@ export interface paths {
               /** @enum {string} */
               type: "application_error";
               errors: {
-                mediaAssets: {
-                  message: string;
-                };
+                mediaAssets: components["schemas"]["ResolvableError"];
               };
             };
           };
@@ -4374,6 +4387,7 @@ export interface paths {
                 name: string;
                 slug: string;
                 avatar: string | null;
+                rorId: string | null;
                 doiMintingEnabled: boolean | null;
               }[];
               pagination: components["schemas"]["Pagination"];
@@ -5603,7 +5617,7 @@ export interface paths {
             };
           };
         };
-        /** @description The draft's `body` field could not be persisted, e.g. embedded media in the body failed to upload. */
+        /** @description The draft's `body` field could not be persisted because embedded media in it can't be copied, e.g. it's private or no longer exists. Retrying won't help until the media is fixed. For a private Google Drive file, `errors.mediaAssets.resolutions` lists how the user can give the server access. */
         400: {
           headers: {
             [name: string]: unknown;
@@ -5613,9 +5627,7 @@ export interface paths {
               /** @enum {string} */
               type: "application_error";
               errors: {
-                mediaAssets: {
-                  message: string;
-                };
+                mediaAssets: components["schemas"]["ResolvableError"];
               };
             };
           };
@@ -5700,6 +5712,23 @@ export interface paths {
             };
           };
         };
+        /** @description Embedded media in the draft's `body` couldn't be copied because of a failure that may clear up on its own, e.g. its host is unavailable or rate-limiting the server, or the server couldn't authenticate to Google Drive. Nothing was published; retry later. */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                mediaAssets: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
       };
     };
     delete?: never;
@@ -5749,6 +5778,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -5895,6 +5926,8 @@ export interface paths {
                   };
                 };
               };
+              /** @description Whether the caller may edit the publication's draft, by the same rule as `PATCH .../id/{id}/draft`. Only included if there is a session. */
+              canEdit?: boolean;
             };
             "text/markdown": string;
             "application/vnd.thestacks.mdast+json": {
@@ -6050,7 +6083,7 @@ export interface paths {
     };
     /**
      * Get a publication by slug
-     * @description Returns the latest published version of a publication, identified by slug. A deleted publication that once had a DOI-bearing version still resolves here, always to that last published version, so the DOI keeps working. Responds with JSON by default; append `.md` to `slug` (e.g. `foo-bar.md`) or send `Accept: text/markdown` for a clean Markdown rendering intended for AI agents/crawlers. An explicit `.md`/`.json` suffix always wins over the `Accept` header.
+     * @description Returns the latest published version of a publication, identified by slug. A deleted publication that once had a DOI-bearing version still resolves here, always to that last published version, so the DOI keeps working. Responds with JSON by default; append `.md` to `slug` (e.g. `foo-bar.md`) or send `Accept: text/markdown` for a clean Markdown rendering intended for AI agents/crawlers. An explicit `.md`/`.json` suffix always wins over the `Accept` header; any other suffix fails validation.
      */
     get: {
       parameters: {
@@ -6080,6 +6113,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -6226,6 +6261,8 @@ export interface paths {
                   };
                 };
               };
+              /** @description Whether the caller may edit the publication's draft, by the same rule as `PATCH .../id/{id}/draft`. Only included if there is a session. */
+              canEdit?: boolean;
             };
             "text/markdown": string;
           };
@@ -6264,6 +6301,32 @@ export interface paths {
                   message: string;
                 };
               };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
             };
           };
         };
@@ -6431,6 +6494,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -6577,6 +6642,8 @@ export interface paths {
                   };
                 };
               };
+              /** @description Whether the caller may edit the publication's draft, by the same rule as `PATCH .../id/{id}/draft`. Only included if there is a session. */
+              canEdit?: boolean;
             };
             "text/markdown": string;
             "application/vnd.thestacks.mdast+json": {
@@ -9177,6 +9244,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -9369,6 +9438,8 @@ export interface paths {
                     }[];
                   };
                 };
+                /** @description The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported. */
+                importDocumentFormat: string | null;
               };
             };
           };
@@ -9467,6 +9538,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -9659,6 +9732,8 @@ export interface paths {
                     }[];
                   };
                 };
+                /** @description The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported. */
+                importDocumentFormat: string | null;
               };
             };
           };
@@ -9785,6 +9860,8 @@ export interface paths {
                   firstName: string | null;
                   lastName: string | null;
                   avatar: string | null;
+                  orcid: string | null;
+                  iconColor?: string | null;
                   inByline: boolean | null;
                   priority: number | null;
                   affiliations: {
@@ -9977,6 +10054,8 @@ export interface paths {
                     }[];
                   };
                 };
+                /** @description The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported. */
+                importDocumentFormat: string | null;
               };
             };
           };
@@ -10891,7 +10970,7 @@ export interface paths {
             };
           };
         };
-        /** @description The caller can't create publications (or edit the target publication), or the source document isn't accessible to Raven (e.g. a private document). */
+        /** @description The caller can't create publications (or edit the target publication), or the server can't read the source document (e.g. it's private). `errors.source.resolutions` lists how the user can give the server access. */
         403: {
           headers: {
             [name: string]: unknown;
@@ -10904,14 +10983,12 @@ export interface paths {
                 auth?: {
                   message: string;
                 };
-                source?: {
-                  message: string;
-                };
+                source?: components["schemas"]["ResolvableError"];
               };
             };
           };
         };
-        /** @description The source document doesn't exist, or the target publication or its draft doesn't (including a draft published or deleted while the document was being converted). */
+        /** @description The source document doesn't exist, or the target publication or its draft doesn't (including a draft published or deleted while the document was being converted). Google may report a document that isn't shared with the server as not found, so `errors.source.resolutions` may list how to give the server access. */
         404: {
           headers: {
             [name: string]: unknown;
@@ -10921,9 +10998,7 @@ export interface paths {
               /** @enum {string} */
               type: "application_error";
               errors: {
-                source?: {
-                  message: string;
-                };
+                source?: components["schemas"]["ResolvableError"];
                 publication?: {
                   message: string;
                 };
@@ -11116,6 +11191,62 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/importers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get what can be imported
+     * @description Lists the document formats `POST /imports` accepts and how each is recognised, the providers files can come from and how to give the server access to a private file, and which embedded media is copied. Lets clients explain sharing before an import fails.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description What this server can import. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ImportersResponse"];
+          };
+        };
+        /** @description No authenticated session */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11205,6 +11336,8 @@ export interface components {
         firstName: string | null;
         lastName: string | null;
         avatar: string | null;
+        orcid: string | null;
+        iconColor?: string | null;
         inByline: boolean | null;
         priority: number | null;
         affiliations: {
@@ -11235,6 +11368,47 @@ export interface components {
       rel: string;
       /** @example https://thestacks.org/publications/01KX2C5W4Q8T3VZ9M6N7P1R0BD/edit */
       href: string;
+    };
+    /** @description An error the user may be able to fix themselves, e.g. by sharing a file. `resolutions` is absent when we know of no fix. */
+    ResolvableError: {
+      message: string;
+      /** @description Ways the user can fix the error; any one of them is enough. Listed in the order we recommend. Only options that would work on this server are listed, e.g. `share` only when it has a working service account. */
+      resolutions?: components["schemas"]["AccessOption"][];
+    };
+    /** @description One way to let the server read a file. Clients should ignore options with a `type` they don't know, as more may be added. */
+    AccessOption:
+      | components["schemas"]["ShareAccessOption"]
+      | components["schemas"]["MakePublicAccessOption"];
+    /** @description Share the file with `principal` (view access is enough). The file can stay private to everyone else. */
+    ShareAccessOption: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: "share";
+      /**
+       * @description Whose sharing rules apply to the file, e.g. `google`. Matches an `id` in `GET /importers`' `providers`.
+       * @example google
+       */
+      provider: string;
+      /**
+       * @description Who to share the file with, e.g. an email address.
+       * @example importer@project.iam.gserviceaccount.com
+       */
+      principal: string;
+    };
+    /** @description Let anyone with the link view the file, e.g. Google's “Anyone with the link can view”. */
+    MakePublicAccessOption: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: "make-public";
+      /**
+       * @description Whose sharing rules apply to the file, e.g. `google`. Matches an `id` in `GET /importers`' `providers`.
+       * @example google
+       */
+      provider: string;
     };
     PublicationDoiInfo: {
       /** @enum {string} */
@@ -11780,10 +11954,79 @@ export interface components {
         | "retries-exhausted"
         | "failed"
         | "media-type-mismatch"
-        | "too-large";
+        | "too-large"
+        | "download-blocked"
+        | "download-quota-exceeded";
       /** @description Can be shown to the user. */
       message: string;
+      /** @description Ways the user can fix the error; any one of them is enough. Listed in the order we recommend. Only options that would work on this server are listed, e.g. `share` only when it has a working service account. */
+      resolutions?: components["schemas"]["AccessOption"][];
     } | null;
+    ImportersResponse: {
+      providers: components["schemas"]["ImportProvider"][];
+      formats: components["schemas"]["ImportFormatInfo"][];
+      media: components["schemas"]["MediaSupport"];
+    };
+    /** @description A service documents and media can be imported from. */
+    ImportProvider: {
+      /** @example google */
+      id: string;
+      /**
+       * @description Hosts whose files this provider's access rules apply to.
+       * @example [
+       *       "docs.google.com",
+       *       "drive.google.com"
+       *     ]
+       */
+      hosts: string[];
+      /** @description Ways to let the server read a private file, in the order we recommend. A failed import or publish lists the ones that apply to it in its error's `resolutions`. */
+      access: components["schemas"]["AccessOption"][];
+    };
+    ImportFormatInfo: {
+      /**
+       * @description The `format.type` to send to `POST /imports`.
+       * @example gdoc
+       */
+      type: string;
+      accepts: components["schemas"]["FormatAccepts"][];
+    };
+    /** @description How a format is recognised from one kind of `source`. Clients should ignore entries with a `source` they don't know, as more will be added. */
+    FormatAccepts: components["schemas"]["UrlFormatAccepts"];
+    UrlFormatAccepts: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      source: "url";
+      /**
+       * @description URLs this format is detected from, in URLPattern syntax. Good for checking a link as the user types; the server decides on import.
+       * @example [
+       *       "https://docs.google.com/document/d/:id{/*}?"
+       *     ]
+       */
+      urlPatterns: string[];
+    };
+    /** @description Media embedded in a document, copied when it's imported or published. */
+    MediaSupport: {
+      /**
+       * @description MIME types of embedded media the server can copy.
+       * @example [
+       *       "image/png",
+       *       "video/mp4"
+       *     ]
+       */
+      mediaTypes: string[];
+      /**
+       * @description File extensions of embedded media the server can copy.
+       * @example [
+       *       ".png",
+       *       ".mp4"
+       *     ]
+       */
+      extensions: string[];
+      /** @description The largest media file the server will copy. */
+      maxBytes: number;
+    };
   };
   responses: never;
   parameters: never;

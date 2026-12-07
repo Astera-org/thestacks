@@ -1,5 +1,4 @@
 import { register as apiRegister } from "@/api/auth";
-import FormAlert from "@/components/auth/FormAlert";
 import TurnstileWidget, {
   isTurnstileEnabled,
   TurnstileHandle
@@ -7,6 +6,7 @@ import TurnstileWidget, {
 import GoogleLogo from "@/components/icons/GoogleLogo";
 import OrcidLogo from "@/components/icons/OrcidLogo";
 import Link from "@/components/Link";
+import { Alert } from "@/components/stacks-ui/Alert";
 import Button from "@/components/stacks-ui/Button";
 import Checkbox from "@/components/stacks-ui/Checkbox";
 import Input from "@/components/stacks-ui/Input";
@@ -435,13 +435,17 @@ export default function RegisterForm({
         </Button>
 
         {/* Global error from server. */}
-        {errorMsg && <FormAlert intent="error">{errorMsg}</FormAlert>}
+        {errorMsg && (
+          <Alert variant="form" intent="error">
+            {errorMsg}
+          </Alert>
+        )}
 
         {/* Success (debug-only preview; real success redirects). */}
         {DEBUG.success && (
-          <FormAlert intent="success">
+          <Alert variant="form" intent="success">
             Account created successfully. Redirecting...
-          </FormAlert>
+          </Alert>
         )}
 
         {/* TODO (#30): Implement Google OAuth. */}

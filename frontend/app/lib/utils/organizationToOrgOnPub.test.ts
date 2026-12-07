@@ -11,6 +11,7 @@ function makeOrganization(
     name: "Arcadia Science",
     avatar: "https://example.com/avatar.png",
     doiMintingEnabled: null,
+    rorId: overrides.rorId ?? null,
     ...overrides
   };
 }

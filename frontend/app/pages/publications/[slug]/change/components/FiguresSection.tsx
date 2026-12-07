@@ -27,7 +27,7 @@ import {
   Table,
   VideoOff,
 } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useCallback, useId, useMemo } from "react";
 import {
   BodyFigure,
   BodyFigureMedia,
@@ -40,6 +40,8 @@ import {
   FigureMediaStatus,
   ResolvedFigureMedia,
 } from "../helpers/resolve-figure-media";
+import { linkedGoogleDoc } from "../linked-google-doc";
+import DriveSharingAlert, { UnsharedFile } from "./DriveSharingAlert";
 import FieldError from "./FieldError";
 import Section from "./Section";
 
@@ -104,6 +106,18 @@ type FigureRowData = {
   resolvedMedia: ResolvedMedia | null;
 };
 
+/**
+ * The Drive link of media that failed because its file isn't shared with our
+ * service account, which sharing with that address fixes. Other failures,
+ * like a blocked download, need a different fix.
+ */
+function unsharedDriveLink(media: ResolvedMedia | null): URL | null {
+  if (media?.status !== "failed") return null;
+  if (media.upload?.error?.code !== "unavailable") return null;
+  const link = sourceLink(media.upload.source);
+  return link?.hostname === "drive.google.com" ? link : null;
+}
+
 export default function FiguresSection({
   collapsed,
   fieldErrors,
@@ -112,6 +126,7 @@ export default function FiguresSection({
   isReadOnly,
   publication,
   status,
+  onReimport,
   onShowInEditor,
   onToggleCollapse,
 }: {
@@ -123,7 +138,8 @@ export default function FiguresSection({
   isReadOnly?: boolean;
   publication: PublicationV1 | undefined;
   status: EditPublicationStatus;
-  /** True until the import's uploads have been fetched. */
+  /** Re-imports the doc at `url` into the draft. */
+  onReimport: (url: string) => Promise<void>;
   onShowInEditor: (range: SourceRangeV1) => void;
   onToggleCollapse: () => void;
 }) {
@@ -167,7 +183,31 @@ export default function FiguresSection({
     importStatusResponse.isLoading,
   ]);
 
+  const googleDocUrl = linkedGoogleDoc(publication?.importDocument)?.url;
+  const resyncDoc = useCallback(async () => {
+    if (googleDocUrl) await onReimport(googleDocUrl);
+  }, [googleDocUrl, onReimport]);
+
   if (!publication || allRows.length === 0) return null;
+
+  // Without the address there's nothing to share with, so those rows keep the
+  // import's own message, which says to make the file public.
+  const serviceEmail = errorRows
+    .flatMap((row) => row.resolvedMedia?.upload?.error?.resolutions ?? [])
+    .flatMap((option) =>
+      option.type === "share" && option.provider === "google"
+        ? [option.principal]
+        : []
+    )[0];
+  const unsharedFiles: UnsharedFile[] = serviceEmail
+    ? errorRows.flatMap((row) => {
+        const link = unsharedDriveLink(row.resolvedMedia);
+        return link
+          ? [{ key: rowKey(row), title: rowTitle(row), href: link.href }]
+          : [];
+      })
+    : [];
+  const isUnsharedNoticeShown = unsharedFiles.length > 0;
 
   const isImporting =
     importStatusResponse.data !== undefined &&
@@ -180,6 +220,16 @@ export default function FiguresSection({
 
   return (
     <Section
+      banner={
+        serviceEmail && isUnsharedNoticeShown ? (
+          <DriveSharingAlert
+            files={unsharedFiles}
+            resyncDisabled={isBodyLocked || !googleDocUrl}
+            serviceEmail={serviceEmail}
+            onResync={resyncDoc}
+          />
+        ) : null
+      }
       collapsed={collapsed}
       collapseExternally
       collapsible={okRows.length > 0}
@@ -218,9 +268,13 @@ export default function FiguresSection({
               <ul aria-label="Figures that need fixing" className="group">
                 {errorRows.map((row, idx) => (
                   <FigureRow
-                    key={`${row.figure.position.start.line}:${row.figure.position.start.column}`}
+                    key={rowKey(row)}
                     hideBorder={idx === 0}
                     isBodyLocked={isBodyLocked}
+                    isCoveredByNotice={
+                      isUnsharedNoticeShown &&
+                      unsharedDriveLink(row.resolvedMedia) !== null
+                    }
                     row={row}
                     uploadsLoading={importStatusResponse.isLoading}
                     onShowInEditor={onShowInEditor}
@@ -251,7 +305,7 @@ export default function FiguresSection({
                 >
                   {okRows.map((row, idx) => (
                     <FigureRow
-                      key={`${row.figure.position.start.line}:${row.figure.position.start.column}`}
+                      key={rowKey(row)}
                       hideBorder={idx === 0 && errorRows.length === 0}
                       isBodyLocked={isBodyLocked}
                       row={row}
@@ -327,37 +381,36 @@ const LOCAL_ERRORS: Partial<Record<FigureMediaStatus, string>> = {
 function FigureRow({
   hideBorder,
   isBodyLocked,
-  row: { figure, hasError, resolvedMedia },
+  isCoveredByNotice = false,
+  row,
   uploadsLoading,
   onShowInEditor,
 }: {
   hideBorder?: boolean;
   isBodyLocked: boolean;
+  /** Its file is one the section's sharing notice lists, which says how to fix it. */
+  isCoveredByNotice?: boolean;
   row: FigureRowData;
   uploadsLoading: boolean;
   onShowInEditor: (range: SourceRangeV1) => void;
 }) {
+  const { figure, hasError, resolvedMedia } = row;
   const errorId = useId();
   const uploadError = resolvedMedia?.upload?.error;
   const errorMessage = !hasError
     ? null
-    : uploadError
-      ? `${uploadError.message}`
-      : resolvedMedia && LOCAL_ERRORS[resolvedMedia.status];
+    : isCoveredByNotice
+      ? "Not shared with The Stacks. See the note above."
+      : uploadError
+        ? `${uploadError.message}`
+        : resolvedMedia && LOCAL_ERRORS[resolvedMedia.status];
   const originalLink =
     resolvedMedia?.status === "failed"
       ? sourceLink(resolvedMedia.upload?.source)
       : null;
-  const kind =
-    resolvedMedia?.kind ?? (figure.type === "table" ? "table" : "figure");
-
-  const { name, Icon, ErrorIcon } = KINDS[kind];
+  const { name, Icon, ErrorIcon } = KINDS[rowKind(row)];
   const IconToShow = (hasError && ErrorIcon) || Icon;
-  const title =
-    figure.label ??
-    (figure.standalone
-      ? `${name} outside a figure`
-      : `Unlabelled ${name.toLowerCase()}`);
+  const title = rowTitle(row);
   const details = [name, ...(resolvedMedia ? mediaDetails(resolvedMedia) : [])];
   // Refs can only be checked once the import's uploads have loaded.
   const isChecking = uploadsLoading && resolvedMedia?.status === "unresolved";
@@ -453,6 +506,25 @@ function FigureRow({
         </div>
       )}
     </li>
+  );
+}
+
+function rowKey({ figure }: FigureRowData): string {
+  return `${figure.position.start.line}:${figure.position.start.column}`;
+}
+
+function rowKind({ figure, resolvedMedia }: FigureRowData): keyof typeof KINDS {
+  return resolvedMedia?.kind ?? (figure.type === "table" ? "table" : "figure");
+}
+
+function rowTitle(row: FigureRowData): string {
+  const { figure } = row;
+  const { name } = KINDS[rowKind(row)];
+  return (
+    figure.label ??
+    (figure.standalone
+      ? `${name} outside a figure`
+      : `Unlabelled ${name.toLowerCase()}`)
   );
 }
 

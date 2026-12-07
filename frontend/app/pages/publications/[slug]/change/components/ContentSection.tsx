@@ -1,8 +1,13 @@
-import { namespaceIssueMessage, ValidationIssue } from "@/api/errors";
+import {
+  ImportFailure,
+  namespaceIssueMessage,
+  ValidationIssue,
+} from "@/api/errors";
 import { ImportStatusResponse } from "@/apiv1/imports";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import MystRenderer from "@/components/MystRenderer";
 import Button from "@/components/stacks-ui/Button";
+import { ImportFailureAlert } from "@/components/stacks-ui/ImportFailureAlert";
 import {
   Commit,
   EditPublicationStatus,
@@ -18,7 +23,7 @@ import {
 import { ImportedFieldV1, PublicationV1 } from "@/types/v1";
 import { UseQueryResult } from "@tanstack/react-query";
 import { Eye, FileText, Loader } from "lucide-react";
-import { Fragment, useId, useMemo } from "react";
+import { Fragment, useCallback, useId, useMemo, useState } from "react";
 import { linkedGoogleDoc } from "../linked-google-doc";
 import DocSourceButton from "./DocSourceButton";
 import FieldError from "./FieldError";
@@ -175,6 +180,30 @@ export default function ContentSection({
 
   const isLoading = status.status === "init";
   const googleDoc = linkedGoogleDoc(publication?.importDocument);
+  const googleDocUrl = googleDoc?.url;
+  const googleDocImportId = googleDoc?.id ?? null;
+  // Keyed by doc URL and import ID: any successful import (Switch doc, or
+  // Re-sync from Figures) replaces the import, so the failure doesn't outlive it.
+  const [failedResync, setFailedResync] = useState<{
+    url: string;
+    importId: string | null;
+    failure: ImportFailure;
+  } | null>(null);
+  const resyncError =
+    failedResync &&
+    failedResync.url === googleDocUrl &&
+    failedResync.importId === googleDocImportId
+      ? failedResync.failure
+      : null;
+  const setResyncError = useCallback(
+    (failure: ImportFailure | null) =>
+      setFailedResync(
+        failure && googleDocUrl
+          ? { url: googleDocUrl, importId: googleDocImportId, failure }
+          : null
+      ),
+    [googleDocUrl, googleDocImportId]
+  );
   const editedFields = googleDoc?.editedFields;
   const hasBody = Boolean(publication?.body?.trim());
   const serverBodyError = namespaceIssueMessage(fieldErrors, "body");
@@ -187,8 +216,18 @@ export default function ContentSection({
   return (
     <Section
       banner={
-        editedFields?.length ? (
-          <EditedSinceImportBanner fields={editedFields} />
+        resyncError || editedFields?.length ? (
+          <div className="flex flex-col gap-3">
+            {resyncError && (
+              <ImportFailureAlert
+                failure={resyncError}
+                title="We couldn't sync your Google Doc"
+              />
+            )}
+            {editedFields?.length ? (
+              <EditedSinceImportBanner fields={editedFields} />
+            ) : null}
+          </div>
         ) : null
       }
       collapsed={collapsed}
@@ -206,8 +245,10 @@ export default function ContentSection({
           fieldErrors={fieldErrors}
           importDocument={googleDoc}
           isLoading={isLoading}
+          resyncError={resyncError}
           uploadState={importStatusResult.data}
           onReimport={onReimport}
+          onResyncError={setResyncError}
           onSwitch={onSwitchDoc}
         />
       }

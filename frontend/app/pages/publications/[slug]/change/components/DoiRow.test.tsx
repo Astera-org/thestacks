@@ -72,6 +72,7 @@ function renderDraftDoiRow(draft: Partial<PublicationV1>) {
   vi.mocked(getDraftById).mockResolvedValue({
     publication: { id: "pub-1", ...draft } as PublicationV1,
     validationErrors: [],
+    links: [],
   });
   vi.mocked(getDraftDoiEligibility).mockResolvedValue({
     minting: false,

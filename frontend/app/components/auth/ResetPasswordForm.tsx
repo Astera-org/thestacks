@@ -1,7 +1,7 @@
 import { resetPassword } from "@/api/auth";
-import FormAlert from "@/components/auth/FormAlert";
 import ChevronLeftIcon from "@/components/icons/ChevronLeft";
 import Link from "@/components/Link";
+import { Alert } from "@/components/stacks-ui/Alert";
 import Button from "@/components/stacks-ui/Button";
 import Input from "@/components/stacks-ui/Input";
 import { useMutation } from "@tanstack/react-query";
@@ -52,7 +52,7 @@ export default function ResetPasswordForm() {
           <p className="text-fg-muted text-body-20 mt-3 font-sans">
             The password could not be reset.
           </p>
-          <FormAlert intent="error" className="mt-3">
+          <Alert variant="form" intent="error" className="mt-3">
             <div className="w-full">
               This password reset link is invalid or has expired;
               <br />
@@ -62,7 +62,7 @@ export default function ResetPasswordForm() {
               </Link>
               .
             </div>
-          </FormAlert>
+          </Alert>
         </div>
       </div>
     );
@@ -185,7 +185,11 @@ export default function ResetPasswordForm() {
             </Button>
 
             {/* Global error from server. */}
-            {errorMsg && <FormAlert intent="error">{errorMsg}</FormAlert>}
+            {errorMsg && (
+              <Alert variant="form" intent="error">
+                {errorMsg}
+              </Alert>
+            )}
           </form>
         </>
       )}
