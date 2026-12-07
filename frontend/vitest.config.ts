@@ -1,9 +1,8 @@
-import react from "@vitejs/plugin-react";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [react(), tsconfigPaths()],
+  plugins: [tsconfigPaths()],
   define: {
     // These mirror the variables available in vite.config.ts
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version),

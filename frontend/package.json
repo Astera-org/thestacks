@@ -141,7 +141,6 @@
     "@types/remark-heading-id": "^1.0.0",
     "@types/unist": "^3.0.3",
     "@vercel/config": "^0.15.1",
-    "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^9.39.2",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-package-json": "^1.14.0",
