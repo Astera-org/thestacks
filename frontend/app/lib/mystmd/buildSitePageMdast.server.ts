@@ -12,9 +12,7 @@ import {
   resolveLinksAndCitationsTransform,
   resolveReferencesTransform
 } from "myst-transforms";
-// The myst-* packages are on unified 10, so vfile 5; the rest of the frontend
-// is on vfile 6.
-import { VFile } from "vfile-5";
+import { VFile } from "vfile";
 import { MDAST_SCHEMA_VERSION, MYST_AST_VERSION } from "./versions";
 
 /**

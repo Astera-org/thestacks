@@ -20,7 +20,7 @@
     "pixelmatch": "^8.0.0",
     "playwright": "^1.60.0",
     "pngjs": "^7.0.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }
