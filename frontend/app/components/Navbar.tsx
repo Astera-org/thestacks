@@ -128,14 +128,15 @@ export default function Navbar() {
                   <Link to="/account/settings">Settings</Link>
                 </DropdownItem>
                 <div className="bg-gray-blue-700 my-1 h-px" />
+                <DropdownItem asChild>
+                  <a href="https://docs.thestacks.org">Documentation</a>
+                </DropdownItem>
                 {user.can_contact_us && (
-                  <>
-                    <DropdownItem onClick={() => setContactUsModalOpen(true)}>
-                      Contact Us
-                    </DropdownItem>
-                    <div className="bg-gray-blue-700 my-1 h-px" />
-                  </>
+                  <DropdownItem onClick={() => setContactUsModalOpen(true)}>
+                    Contact Us
+                  </DropdownItem>
                 )}
+                <div className="bg-gray-blue-700 my-1 h-px" />
                 <DropdownItem onClick={handleLogOut}>Log out</DropdownItem>
               </DropdownContent>
             </Dropdown>
