@@ -22,11 +22,7 @@ export function ImportFailureAlert({
   return (
     <Alert className={className} intent="warning">
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>
-        {failure.message}
-        {failure.serviceEmail &&
-          " Share your Google Doc with our import account (Viewer access is enough), then try again."}
-      </AlertDescription>
+      <AlertDescription>{failure.message}</AlertDescription>
       {failure.serviceEmail && (
         <ShareWithServiceAccount
           className="mt-3"

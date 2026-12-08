@@ -5,9 +5,9 @@ import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 const alertVariants = cva("flex items-start gap-3 border px-4 py-3.5", {
   variants: {
     intent: {
-      error: "border-error-800/40 bg-error-700 text-error-900",
-      warning: "border-warning-900/50 bg-warning-700 text-fg-strong",
-      success: "border-success-800/40 bg-success-700 text-success-900"
+      error: "border-error-800/20 bg-error-700 text-error-900",
+      warning: "border-warning-900/30 bg-warning-700 text-fg-strong",
+      success: "border-success-800/20 bg-success-700 text-success-900"
     },
     variant: {
       default: "rounded-xl",
