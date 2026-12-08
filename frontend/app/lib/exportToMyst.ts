@@ -23,6 +23,10 @@ const CLASS_TO_DIRECTIVE: Record<string, string> = {
   "card-modern": "card"
 };
 
+// Non-default callout kinds, rendered as `.callout-<kind>` on the info box.
+// The primary (default) kind has no class and no `:kind:`.
+const CALLOUT_KINDS = ["secondary", "tertiary"] as const;
+
 // Pattern to match caption prefixes like "Figure 1:", etc.
 const CAPTION_PREFIX_PATTERN = /^(Figure|Table|Video)\s+\d+:?\s*/i;
 
@@ -202,12 +206,14 @@ function remarkCalloutsEtc() {
           node.name = directiveName;
           // Remove the class attribute since it's now encoded in the directive name
           delete attrs.class;
-          // `.callout-secondary` maps back to `:kind: secondary`
-          if (
-            directiveName === "callout" &&
-            className.split(/\s+/).includes("callout-secondary")
-          )
-            attrs.kind = "secondary";
+          // `.callout-<kind>` maps back to `:kind: <kind>`
+          if (directiveName === "callout") {
+            const classes = className.split(/\s+/);
+            const kind = CALLOUT_KINDS.find((k) =>
+              classes.includes(`callout-${k}`)
+            );
+            if (kind) attrs.kind = kind;
+          }
           break;
         }
       }

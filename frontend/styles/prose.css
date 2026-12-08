@@ -705,6 +705,11 @@
   @apply bg-callout-secondary;
 }
 
+/* `:::callout` with `:kind: tertiary`. */
+.prose .info-box.callout-tertiary {
+  @apply bg-callout-tertiary;
+}
+
 .prose .info-box :first-child {
   @apply mt-0;
 }

@@ -27,5 +27,14 @@ describe("publicationToMyst", () => {
       expect(myst).not.toContain("callout-secondary");
       expect(myst).toContain("Text.");
     });
+
+    it("exports a tertiary callout as :kind: tertiary", () => {
+      const myst = exportBody(
+        ":::div{.info-box .callout-tertiary}\nText.\n:::"
+      );
+      expect(myst).toMatch(/:::callout\s+:kind: tertiary\n/);
+      expect(myst).not.toContain("callout-tertiary");
+      expect(myst).toContain("Text.");
+    });
   });
 });
