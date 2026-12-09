@@ -24,7 +24,7 @@
 ## How it fits with Raven
 
 The website reads all of its data from the API of [Raven](https://github.com/Astera-org/raven), the open source backend that The Stacks runs on.
-See [Raven and The Stacks](https://docs.thestacks.org/thestacks/about/raven-and-the-stacks) for more.
+See [Raven and The Stacks](https://docs.thestacks.org/raven/#raven-and-the-stacks) for more.
 
 ## Try it
 
@@ -54,12 +54,12 @@ Each folder has a README with setup and usage details.
 
 ## Learn more
 
-| I want to…                     | Go to                                                                                                             |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Read or publish on The Stacks  | [The Stacks docs](https://docs.thestacks.org/thestacks/)                                                          |
-| Build on The Stacks' data      | [API guide](https://docs.thestacks.org/thestacks/api/) and [API reference](https://api.thestacks.org/api/v1/docs) |
-| Run my own publishing platform | [Raven deployer guide](https://docs.thestacks.org/raven/deployers/)                                               |
-| Learn why The Stacks exists    | [About The Stacks](https://thestacks.org/about)                                                                   |
+| I want to…                     | Go to                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Read or publish on The Stacks  | [The Stacks docs](https://docs.thestacks.org/thestacks/)                                                            |
+| Build on The Stacks' data      | [API guide](https://docs.thestacks.org/thestacks/reuse/) and [API reference](https://api.thestacks.org/api/v1/docs) |
+| Run my own publishing platform | [Raven deployer guide](https://docs.thestacks.org/raven/deployers/)                                                 |
+| Learn why The Stacks exists    | [About The Stacks](https://thestacks.org/about)                                                                     |
 
 ## Contributing
 
