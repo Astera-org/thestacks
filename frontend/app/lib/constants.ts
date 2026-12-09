@@ -39,15 +39,16 @@ export type Breakpoint = keyof typeof BREAKPOINTS;
  */
 export const PUBLICATION_TYPE_TAGS = [
   "Dataset",
+  "Follow-up",
   "Idea",
-  "Resource",
+  "Informative failure",
   "Method",
   "Negative data",
-  "Informative failure",
   "Observation",
   "Open question",
-  "Result",
-  "Perspective"
+  "Perspective",
+  "Resource",
+  "Result"
 ];
 
 /**
