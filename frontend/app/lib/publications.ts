@@ -395,6 +395,19 @@ export function generatePublicationMetaTags(
   });
 
   // ─────────────────────────────────────────────────────────────────────────
+  // HTML author metadata
+  // ─────────────────────────────────────────────────────────────────────────
+  // One tag with all byline names: readers of `author` (e.g. Readability)
+  // keep only one tag, so repeating it per author would drop names.
+  addMeta(
+    "author",
+    authors
+      .map((a) => a.full_name)
+      .filter(Boolean)
+      .join(", ")
+  );
+
+  // ─────────────────────────────────────────────────────────────────────────
   // PRISM metadata
   // ─────────────────────────────────────────────────────────────────────────
   addMeta("prism.publicationName", "The Stacks");

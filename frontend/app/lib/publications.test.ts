@@ -118,6 +118,13 @@ describe("generatePublicationMetaTags", () => {
     const expected = ["Ada York", "Ada Adams", "Ada Adler", "Ada Baker"];
     expect(metaContents(tags, "citation_author")).toEqual(expected);
     expect(metaContents(tags, "dc.creator")).toEqual(expected);
+    expect(metaContents(tags, "author")).toEqual([expected.join(", ")]);
+  });
+
+  it("omits the author tag when there are no contributors", () => {
+    const publication = buildPublication({ contributors: [] });
+    const tags = generatePublicationMetaTags(buildMetaData(publication));
+    expect(metaTagsNamed(tags, "author")).toHaveLength(0);
   });
 
   it("orders non-byline contributors the same way", () => {
@@ -141,6 +148,7 @@ describe("generatePublicationMetaTags", () => {
     const tags = generatePublicationMetaTags(buildMetaData(publication));
 
     expect(metaContents(tags, "citation_author")).toEqual(["Ada York"]);
+    expect(metaContents(tags, "author")).toEqual(["Ada York"]);
     expect(metaContents(tags, "dc.contributor")).toEqual([
       "Ada Adams",
       "Ada Baker"
