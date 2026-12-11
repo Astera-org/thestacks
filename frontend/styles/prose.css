@@ -67,6 +67,10 @@
   @apply text-body-50 mt-8 mb-2 font-sans font-semibold;
 }
 
+.prose :is(h5, h6) {
+  @apply mt-8 mb-2;
+}
+
 /* Collapsible sections (`:::details` / `:::summary`). Two numbers drive the
    whole layout: --collapsible-rail is where the marker's centre sits, and the
    rail marking the collapsed region runs straight down it; --collapsible-gutter
@@ -455,8 +459,8 @@
 
 /* Collapse a figure's top margin when it follows a heading so they stay grouped
    at every width, including when the figure stacks under the heading. */
-.prose :is(h1, h2, h3, h4) + figure.float-left,
-.prose :is(h1, h2, h3, h4) + figure.float-right {
+.prose :is(h1, h2, h3, h4, h5, h6) + figure.float-left,
+.prose :is(h1, h2, h3, h4, h5, h6) + figure.float-right {
   @apply mt-0;
 }
 
