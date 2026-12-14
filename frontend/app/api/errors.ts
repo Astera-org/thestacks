@@ -191,6 +191,15 @@ export function classifyResponse(status: number, data: unknown): ApiError {
   return { kind: "http", status, message, serviceAccountEmail };
 }
 
+/** True for a 404 from either client. Accepts `unknown`, like `isForbidden`. */
+export function isNotFound(error: unknown): boolean {
+  return (
+    error instanceof RequestError &&
+    error.apiError.kind === "http" &&
+    error.apiError.status === StatusCodes.NOT_FOUND
+  );
+}
+
 /**
  * True for a 403 from the `http` client. Accepts `unknown` so it can be used
  * directly on caught errors and React Query's `error`.

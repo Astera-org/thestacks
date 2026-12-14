@@ -4,7 +4,7 @@ import { serverApiContext, type ServerApi } from "@/server/api.server";
 import type { Contributor, Publication } from "@/types";
 import { RouterContextProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { generatePublicationMetaTags } from "./publications";
+import { generatePublicationMetaTags, type SocialImage } from "./publications";
 
 vi.mock("@/api/publications", () => ({ getPublication: vi.fn() }));
 
@@ -43,7 +43,7 @@ function metaContent(
   tags: ReturnType<typeof generatePublicationMetaTags>,
   name: string
 ) {
-  const tag = tags.find((t) => "name" in t && t.name === name);
+  const tag = tags.find((t) => isNamed(t, name));
   return tag && "content" in tag ? tag.content : undefined;
 }
 
@@ -51,7 +51,18 @@ function metaTagsNamed(
   tags: ReturnType<typeof generatePublicationMetaTags>,
   name: string
 ) {
-  return tags.filter((t) => "name" in t && t.name === name);
+  return tags.filter((t) => isNamed(t, name));
+}
+
+/** Matches `name` tags and, for `og:` tags, `property` ones. */
+function isNamed(
+  tag: ReturnType<typeof generatePublicationMetaTags>[number],
+  name: string
+) {
+  return (
+    ("name" in tag && tag.name === name) ||
+    ("property" in tag && tag.property === name)
+  );
 }
 
 function metaContents(
@@ -76,14 +87,18 @@ function buildContributor(overrides: Partial<Contributor> = {}): Contributor {
   };
 }
 
-function buildMetaData(publication: Publication) {
+function buildMetaData(
+  publication: Publication,
+  socialImage: SocialImage | null = null
+) {
   return {
     publication,
     title: publication.title,
     subtitle: publication.subtitle ?? "",
     abstract: publication.abstract,
     baseUrl: "https://thestacks.org",
-    versionNumber: publication.version_number
+    versionNumber: publication.version_number,
+    socialImage
   };
 }
 
@@ -153,6 +168,30 @@ describe("generatePublicationMetaTags", () => {
       "Ada Adams",
       "Ada Baker"
     ]);
+  });
+
+  it("points og:image and twitter:image at the social preview image", () => {
+    const publication = buildPublication();
+    const tags = generatePublicationMetaTags(
+      buildMetaData(publication, {
+        path: "/publications/test/social-preview.png?v=1",
+        alt: "A shorter title"
+      })
+    );
+    const imageUrl =
+      "https://thestacks.org/publications/test/social-preview.png?v=1";
+    expect(metaContent(tags, "og:image")).toBe(imageUrl);
+    expect(metaContent(tags, "og:image:width")).toBe("2400");
+    expect(metaContent(tags, "og:image:height")).toBe("1260");
+    expect(metaContent(tags, "og:image:alt")).toBe("A shorter title");
+    expect(metaContent(tags, "twitter:image")).toBe(imageUrl);
+    expect(metaContent(tags, "twitter:image:alt")).toBe("A shorter title");
+  });
+
+  it("leaves the image tags to the site defaults without a preview image", () => {
+    const tags = generatePublicationMetaTags(buildMetaData(buildPublication()));
+    expect(metaTagsNamed(tags, "og:image")).toHaveLength(0);
+    expect(metaTagsNamed(tags, "twitter:image")).toHaveLength(0);
   });
 
   it("does not emit citation_keywords", () => {

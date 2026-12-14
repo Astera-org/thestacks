@@ -1,5 +1,9 @@
 import { licenseToLink } from "@/lib/licenses";
 import {
+  SOCIAL_PREVIEW_HEIGHT,
+  SOCIAL_PREVIEW_WIDTH
+} from "@/lib/socialPreview";
+import {
   getContributorsWithRoles,
   sortedContributorsWithRoles
 } from "@/lib/utils/get-contributors-with-roles";
@@ -308,6 +312,15 @@ export interface PublicationMetaData {
   abstract: string; // Pre-processed plain text abstract
   baseUrl: string; // Base URL for absolute URLs
   versionNumber: number | null;
+  /** The social preview image, versioned; `null` unless published. */
+  socialImage: SocialImage | null;
+}
+
+export interface SocialImage {
+  /** Site-relative, with a `v` that changes whenever the image does. */
+  path: string;
+  /** The title the image shows. */
+  alt: string;
 }
 
 /**
@@ -317,8 +330,16 @@ export interface PublicationMetaData {
 export function generatePublicationMetaTags(
   data: PublicationMetaData
 ): MetaTag[] {
-  const { publication, title, subtitle, abstract, baseUrl, versionNumber } =
-    data;
+  const {
+    publication,
+    title,
+    subtitle,
+    abstract,
+    baseUrl,
+    versionNumber,
+    socialImage
+  } = data;
+  const socialImageUrl = socialImage ? `${baseUrl}${socialImage.path}` : null;
 
   const tags: MetaTag[] = [];
 
@@ -454,11 +475,11 @@ export function generatePublicationMetaTags(
   // Twitter Card metadata
   // ─────────────────────────────────────────────────────────────────────────
   addMeta("twitter:card", "summary_large_image");
-  addMeta("twitter:image:alt", "thestacks.org logo");
+  addMeta("twitter:image", socialImageUrl);
+  addMeta("twitter:image:alt", socialImage?.alt ?? "thestacks.org logo");
   addMeta("twitter:site", "@arcadiaresearch");
   addMeta("twitter:title", title);
   addMeta("twitter:description", subtitle);
-  // TODO: Add twitter:image when available
 
   // ─────────────────────────────────────────────────────────────────────────
   // Article metadata
@@ -474,7 +495,13 @@ export function generatePublicationMetaTags(
   addMeta("og:url", pubUrls.basePublicationUrl);
   addMeta("og:type", "article");
   addMeta("og:updated_time", dateToIso8601(modifiedAt));
-  // TODO: Add og:image when available
+  if (socialImageUrl) {
+    addMeta("og:image", socialImageUrl);
+    addMeta("og:image:type", "image/png");
+    addMeta("og:image:width", String(SOCIAL_PREVIEW_WIDTH));
+    addMeta("og:image:height", String(SOCIAL_PREVIEW_HEIGHT));
+    addMeta("og:image:alt", socialImage?.alt);
+  }
 
   // ─────────────────────────────────────────────────────────────────────────
   // Basic description meta tag

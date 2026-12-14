@@ -1,4 +1,5 @@
 import type { PublicationMdast } from "@/apiv1/mdast";
+import type { SocialImage } from "@/lib/publications";
 import type { Publication } from "@/types";
 
 export interface LoaderArgs {
@@ -25,4 +26,6 @@ export interface LoaderData {
   /** Parsed from the URL param (e.g. "v2" → 2). `null` for latest version. */
   versionNumber: number | null;
   slug: string;
+  /** The social preview image, versioned; `null` unless published. */
+  socialImage: SocialImage | null;
 }

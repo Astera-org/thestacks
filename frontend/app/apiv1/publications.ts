@@ -1,4 +1,4 @@
-import { apiClient, unwrap } from "@/apiv1/client";
+import { apiClient, type ApiClient, unwrap } from "@/apiv1/client";
 import type { paths } from "@/apiv1/v1";
 import { PublicationV1, RequestV1, ResponseV1 } from "@/types/v1";
 
@@ -105,6 +105,24 @@ export async function postEditPublication(
   return unwrap(
     apiClient.POST("/publications/p/{slug}/draft", {
       params: { path: { slug } }
+    })
+  );
+}
+
+/** What the publication's social preview image shows. */
+export type SocialPreviewV1 = ResponseV1<
+  "/publications/p/{slug}/preview-image",
+  "get"
+>;
+
+export async function getSocialPreviewBySlug(
+  slug: string,
+  client: ApiClient = apiClient
+): Promise<SocialPreviewV1> {
+  return unwrap(
+    client.GET("/publications/p/{slug}/preview-image", {
+      params: { path: { slug } },
+      signal: AbortSignal.timeout(10_000)
     })
   );
 }

@@ -26,6 +26,7 @@ import {
   generatePublicationMetaTags,
   type PublicationMetaData
 } from "@/lib/publications";
+import { socialPreviewImagePath } from "@/lib/socialPreview";
 import { usePublicationHashNavigation } from "@/pages/publications/[slug]/usePublicationHashNavigation";
 import { usePublicationInlineCommentFlow } from "@/pages/publications/[slug]/usePublicationInlineCommentFlow";
 import { usePublicationPageData } from "@/pages/publications/[slug]/usePublicationPageData";
@@ -33,6 +34,7 @@ import { usePublicationReferences } from "@/pages/publications/[slug]/usePublica
 import { usePublicationToc } from "@/pages/publications/[slug]/usePublicationToc";
 import { PublicationLayoutProvider } from "@/providers/PublicationLayoutProvider";
 import { serverApiContext } from "@/server/api.server";
+import { fetchSocialPreviewSettings } from "@/server/social-preview/load.server";
 import { useMemo } from "react";
 import { redirect, useLocation, useParams } from "react-router";
 import invariant from "tiny-invariant";
@@ -74,7 +76,7 @@ export async function loader({
   if (isDraft) {
     return null;
   }
-  const { mdastClient, v0Http } = context.get(serverApiContext);
+  const { apiClient, mdastClient, v0Http } = context.get(serverApiContext);
 
   const versionNumber =
     params.versionNumber && params.versionNumber.startsWith("v")
@@ -96,7 +98,8 @@ export async function loader({
   // publication's AST is fetched alongside, so SSR renders the full article,
   // and so is its renderer, so the body renders without suspending (see
   // PublicationView).
-  const [title, subtitle, abstract, mdast] = await Promise.all([
+  const isPublished = publication.state === "PUBLISHED";
+  const [title, subtitle, abstract, mdast, socialPreview] = await Promise.all([
     markdownToText(publication.title ?? ""),
     markdownToText(publication.subtitle ?? ""),
     markdownToText(publication.abstract ?? ""),
@@ -109,6 +112,9 @@ export async function loader({
           console.error("Failed to fetch the MyST AST", error);
           return null;
         })
+      : null,
+    isPublished
+      ? fetchSocialPreviewSettings(publication.slug, apiClient)
       : null,
     // Awaited only to preload the renderer; its result is not destructured.
     isMystPublication(publication) ? loadMystmdRenderer() : null
@@ -128,9 +134,21 @@ export async function loader({
     abstract: abstract.trim(),
     baseUrl,
     versionNumber: selectedVersionNum,
-    slug: params.slug
+    slug: params.slug,
+    socialImage: socialPreview
+      ? {
+          path: socialPreviewImagePath(socialPreview, publication),
+          alt: socialPreview.previewTitleText ?? title.trim()
+        }
+      : null
   };
 }
+
+/** Tells the root layout to leave out the site's default social image. */
+export const handle = {
+  hasSocialImage: (loaderData: LoaderData | null) =>
+    Boolean(loaderData?.socialImage)
+};
 
 export function meta({ loaderData }: { loaderData: LoaderData | null }) {
   if (!loaderData) {
@@ -143,7 +161,8 @@ export function meta({ loaderData }: { loaderData: LoaderData | null }) {
     subtitle: loaderData.subtitle,
     abstract: loaderData.abstract,
     baseUrl: loaderData.baseUrl,
-    versionNumber: loaderData.versionNumber
+    versionNumber: loaderData.versionNumber,
+    socialImage: loaderData.socialImage
   };
 
   return generatePublicationMetaTags(metadata);

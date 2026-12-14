@@ -2115,7 +2115,8 @@ export interface paths {
     };
     /**
      * Get a publication's draft
-     * @description Viewable by a contributor, a site admin, or (once the publication has at least one org attached) any member of one of those orgs — broader than the edit permission `PATCH .../id/{id}/draft` requires. With `Accept: text/markdown; variant=myst`, the draft comes back as a MyST document built from its current fields (`title`, `subtitle`, `abstract`, `license` as an SPDX ID, `keywords` from the tags, `doi`, then the body), which `PUT .../id/{id}/draft/content` accepts back unchanged. JSON stays the default; plain `text/markdown` isn't offered. With `Accept: application/vnd.thestacks.mdast+json; schema=1; version=3`, a MyST version comes back as its MyST AST, for rendering. `schema` and `version` are optional (default: the latest) and must come before any `q`; an older `version` is migrated down, a newer one gets the latest. The AST is only sent when its type is named explicitly and preferred over the other types offered. Its `ETag` is for `If-None-Match`, not `If-Match`. The draft's AST carries `messages` and is private.
+     * @deprecated
+     * @description Deprecated: use `GET .../{idOrSlug}/draft`. Response formats and status codes match it, but this route resolves only a publication ID, with no fallback to a slug.
      */
     get: {
       parameters: {
@@ -2138,186 +2139,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            "application/json": {
-              publication: {
-                abstract: string | null;
-                body: string | null;
-                contributors: {
-                  userId: string;
-                  roles: string[];
-                  firstName: string | null;
-                  lastName: string | null;
-                  avatar: string | null;
-                  orcid: string | null;
-                  iconColor?: string | null;
-                  inByline: boolean | null;
-                  priority: number | null;
-                  affiliations: {
-                    orgId: string;
-                    name: string;
-                    slug: string;
-                    rorId: string | null;
-                    avatar: string | null;
-                  }[];
-                  username: string;
-                }[];
-                createdAt: string | null;
-                doi: string | null;
-                versionDoi: string | null;
-                id: string;
-                license: string | null;
-                linkedAssets: {
-                  type: string;
-                  url: string;
-                  name: string | null;
-                }[];
-                orgs: {
-                  orgId: string;
-                  priority: number;
-                  slug: string;
-                  name: string;
-                  avatar: string | null;
-                }[];
-                pdfUrl: string | null;
-                publisher: string;
-                references: {
-                  url: string | null;
-                  text: string | null;
-                }[];
-                slug: string;
-                feedbackFormEmbedSrc: string | null;
-                socialPostsCount: number | null;
-                socialPostsEmbedSrc: string | null;
-                state: string;
-                stats: {
-                  sections: number;
-                  audio: number;
-                  images: number;
-                  videos: number;
-                  iframes: number;
-                  tables: number;
-                  citations: number;
-                };
-                subtitle: string | null;
-                tags: string[];
-                title: string | null;
-                versionDesc: string | null;
-                versionNumber: number;
-                /**
-                 * @description The state of this version. `DRAFT` when the response is a draft, which only its editors can read.
-                 * @enum {string}
-                 */
-                versionState: "DRAFT" | "PUBLISHED" | "DELETED";
-                versions: {
-                  id: string;
-                  versionNumber: number;
-                  versionDesc: string | null;
-                  doi: string | null;
-                  createdAt: string;
-                  importDocument: {
-                    id: string;
-                    /** @description Where the document was fetched from; null when a client sent it, as with MyST. */
-                    url: string | null;
-                    format: string;
-                    filename: string | null;
-                    syncDate: string;
-                  } | null;
-                }[];
-                mediaAssets: {
-                  id: string;
-                  byteSize: number;
-                  mimeType: string;
-                  /** @enum {string} */
-                  kind: "audio" | "file" | "image" | "video";
-                  publicUrl: string;
-                  width: number | null;
-                  height: number | null;
-                  durationMs: number | null;
-                  rotation: number | null;
-                }[];
-                importDocument?: {
-                  id: string;
-                  /** @description Where the document was fetched from; null when a client sent it, as with MyST. */
-                  url: string | null;
-                  format: string;
-                  filename: string | null;
-                  syncDate: string;
-                  diagnostics:
-                    | {
-                        code: string;
-                        /** @enum {string} */
-                        severity: "error" | "warning";
-                        message: string;
-                        /** @default [] */
-                        path: (string | number)[];
-                        range?: {
-                          startLine: number;
-                          startColumn: number;
-                          endLine: number;
-                          endColumn: number;
-                        };
-                        excerpt?: {
-                          startLine: number;
-                          before: string;
-                          highlight: {
-                            start: string;
-                            omittedChars: number;
-                            omittedLines: number;
-                            end: string;
-                          };
-                          after: string;
-                          clippedStart: boolean;
-                          clippedEnd: boolean;
-                        };
-                      }[]
-                    | null;
-                  /** @description Fields changed by a draft edit since this import, so they no longer match the source document. Empty after an import or re-sync. Only on the draft; null elsewhere. */
-                  editedFields:
-                    ("title" | "subtitle" | "abstract" | "body")[] | null;
-                };
-                /** @description The format of the version's content, which tells clients how to render it. Absent when the version has no recorded format. */
-                content?: {
-                  /** @description `myst` for MyST content, which clients render from the MyST AST; `gdoc` for the Google Docs format. */
-                  format: string;
-                };
-                /** @description The version's own BibTeX files and the entries its document cites. Absent for a version without a bibliography. */
-                bibliography?: {
-                  /**
-                   * @description The names of the BibTeX files the bibliography was sent as.
-                   * @example [
-                   *       "refs.bib"
-                   *     ]
-                   */
-                  files: string[];
-                  /** @description The cited entries as CSL-JSON, by citation key. Entries the document doesn't cite are left out. */
-                  entries: {
-                    [key: string]: {
-                      [key: string]: unknown;
-                    };
-                  };
-                };
-                /** @description The DataCite subjects stored for the publication's DOIs, which `PATCH .../id/{id}/draft` sets. */
-                subjects: {
-                  subject: string;
-                  subjectScheme?: string;
-                }[];
-              };
-              validationErrors?: {
-                code?: string;
-                path: (string | number | null)[];
-                message: string;
-                /** @enum {string} */
-                severity?: "error" | "warning";
-                range?: {
-                  startLine: number;
-                  startColumn: number;
-                  endLine: number;
-                  endColumn: number;
-                };
-              }[];
-              /** @description `edit`: where to edit and publish the draft in the web UI. */
-              links: components["schemas"]["Link"][];
-            };
+            "application/json": components["schemas"]["GetDraftResponse"];
             "text/markdown; variant=myst": string;
             "application/vnd.thestacks.mdast+json": {
               /** @description The version of this wrapper and of Raven's conventions inside the tree. Request one with the `schema` parameter of `Accept`. */
@@ -6074,6 +5896,888 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/publications/id/{id}/versions/{versionNumber}/sidecars": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a version's sidecars
+     * @description Summaries of the sidecars attached to one published version, without their `data`. Public. A deleted publication that once had a DOI-bearing version lists its last published version's sidecars instead, whichever version was requested, as `GET .../versions/{versionNumber}` does.
+     */
+    get: {
+      parameters: {
+        query?: {
+          page?: number | null;
+          /** @description Number of items per page */
+          perPage?: number | null;
+          /** @description Only list sidecars of this exact type. */
+          type?: string;
+        };
+        header?: never;
+        path: {
+          /** @description The publication's id. */
+          id: string;
+          /** @description The published version, as `v` followed by its number. */
+          versionNumber: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The version's sidecars. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items: components["schemas"]["SidecarSummary"][];
+              pagination: components["schemas"]["Pagination"];
+            };
+          };
+        };
+        /** @description No publication exists for the given ID, or it has no published version with that number. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication?: {
+                  message: string;
+                };
+                version?: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * Attach a sidecar to a published version
+     * @description Attaches client-defined data to a published version. A version can have several sidecars, of the same type or not. Sidecars stay with their version: a new draft starts without them.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's id. */
+          id: string;
+          /** @description The published version, as `v` followed by its number. */
+          versionNumber: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /**
+             * @description What the sidecar holds, chosen by the client: a lowercase, dot-separated namespace with at least two segments, optionally followed by `/` and a version.
+             * @example org.thestacks.review/v1
+             */
+            type: string;
+            /**
+             * @description Any JSON value except `null`, at most 1048576 bytes serialized.
+             * @example {
+             *       "verdict": "accept"
+             *     }
+             */
+            data: unknown;
+          };
+        };
+      };
+      responses: {
+        /** @description The sidecar was attached. */
+        201: {
+          headers: {
+            /** @description The new sidecar, `.../id/{id}/sidecars/{sidecarId}`. */
+            Location: string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Sidecar"];
+          };
+        };
+        /** @description No authenticated session */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The authenticated user does not have edit permission on this publication. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given ID, or it has no published version with that number. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication?: {
+                  message: string;
+                };
+                version?: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/publications/id/{id}/sidecars": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a publication's sidecars
+     * @description Summaries of the sidecars on every published version of the publication, without their `data`. Each names the version it is attached to; whether a sidecar applies to that version only or to the whole publication is up to the client. Public.
+     */
+    get: {
+      parameters: {
+        query?: {
+          page?: number | null;
+          /** @description Number of items per page */
+          perPage?: number | null;
+          /** @description Only list sidecars of this exact type. */
+          type?: string;
+        };
+        header?: never;
+        path: {
+          /** @description The publication's id. */
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The publication's sidecars. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items: components["schemas"]["SidecarSummary"][];
+              pagination: components["schemas"]["Pagination"];
+            };
+          };
+        };
+        /** @description No publication exists for the given ID. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/publications/id/{id}/sidecars/{sidecarId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a sidecar
+     * @description One sidecar of the publication, with its `data`. Public.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's id. */
+          id: string;
+          /** @description The sidecar's id. */
+          sidecarId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The sidecar. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Sidecar"];
+          };
+        };
+        /** @description No publication exists for the given ID, or it has no sidecar with that ID. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication?: {
+                  message: string;
+                };
+                sidecar?: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Delete a sidecar */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's id. */
+          id: string;
+          /** @description The sidecar's id. */
+          sidecarId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The sidecar was deleted. */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description No authenticated session */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The authenticated user does not have edit permission on this publication. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given ID, or it has no sidecar with that ID. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication?: {
+                  message: string;
+                };
+                sidecar?: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Update a sidecar
+     * @description Changes a sidecar's `type`, its `data`, or both. Fields left out are unchanged; `data` replaces the stored value whole.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's id. */
+          id: string;
+          /** @description The sidecar's id. */
+          sidecarId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /**
+             * @description What the sidecar holds, chosen by the client: a lowercase, dot-separated namespace with at least two segments, optionally followed by `/` and a version.
+             * @example org.thestacks.review/v1
+             */
+            type?: string;
+            /**
+             * @description Replaces the stored data whole; it is never merged. Any JSON value except `null`.
+             * @example {
+             *       "verdict": "accept"
+             *     }
+             */
+            data?: unknown;
+          };
+        };
+      };
+      responses: {
+        /** @description The updated sidecar. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Sidecar"];
+          };
+        };
+        /** @description No authenticated session */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The authenticated user does not have edit permission on this publication. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given ID, or it has no sidecar with that ID. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication?: {
+                  message: string;
+                };
+                sidecar?: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  "/publications/id/{id}/preview-image": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a publication's social preview settings by ID
+     * @description What the image platforms show when a publication is shared should contain. Clients draw the image from these settings; `type` names the layout. A published publication's settings are public, a draft's need view permission.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's id. */
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The preview settings. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SocialPreview"];
+          };
+        };
+        /** @description The publication is a draft the caller can't view. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given id or slug. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    /**
+     * Replace a publication's social preview settings by ID
+     * @description Replaces what the publication's preview image shows; fields left out are cleared. It applies to the publication, not a version, so it takes effect without releasing a new version. Removed publications are not found.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's id. */
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /**
+             * @description The preview's layout, namespaced like a sidecar type. Omitted or null means `org.thestacks.default/v1`, the only one so far.
+             * @example org.thestacks.default/v1
+             * @enum {string|null}
+             */
+            type?: "org.thestacks.default/v1" | null;
+            /** @description The label above the title, e.g. the publication's type. Empty string allowed. */
+            previewPubTypeText?: string | null;
+            /** @description The title drawn on the image. Empty string is converted to null. */
+            previewTitleText?: string | null;
+            /** @description The byline below the title, e.g. the organization. Omitted or null leaves the default to the client that draws the image, e.g. the publication's organization. An empty string draws no byline. Too long for one line, it's cut off with an ellipsis. */
+            previewBylineText?: string | null;
+            /**
+             * Format: uri
+             * @description An image to show in a card beside the title, e.g. a figure. It must be a file we store: a media asset's URL, or a `/api/v1/files/...` URL. Empty string is converted to null.
+             */
+            previewFigureUrl?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description The settings were replaced. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SocialPreview"];
+          };
+        };
+        /** @description `previewFigureUrl` isn't a file we store, or the file doesn't exist. */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                previewFigureUrl: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No authenticated session */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The authenticated user does not have edit permission on this publication. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given id or slug. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/publications/p/{slug}": {
     parameters: {
       query?: never;
@@ -6790,6 +7494,336 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/publications/p/{slug}/preview-image": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a publication's social preview settings by slug
+     * @description What the image platforms show when a publication is shared should contain. Clients draw the image from these settings; `type` names the layout. A published publication's settings are public, a draft's need view permission.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's slug. */
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The preview settings. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SocialPreview"];
+          };
+        };
+        /** @description The publication is a draft the caller can't view. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given id or slug. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    /**
+     * Replace a publication's social preview settings by slug
+     * @description Replaces what the publication's preview image shows; fields left out are cleared. It applies to the publication, not a version, so it takes effect without releasing a new version. Removed publications are not found.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's slug. */
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /**
+             * @description The preview's layout, namespaced like a sidecar type. Omitted or null means `org.thestacks.default/v1`, the only one so far.
+             * @example org.thestacks.default/v1
+             * @enum {string|null}
+             */
+            type?: "org.thestacks.default/v1" | null;
+            /** @description The label above the title, e.g. the publication's type. Empty string allowed. */
+            previewPubTypeText?: string | null;
+            /** @description The title drawn on the image. Empty string is converted to null. */
+            previewTitleText?: string | null;
+            /** @description The byline below the title, e.g. the organization. Omitted or null leaves the default to the client that draws the image, e.g. the publication's organization. An empty string draws no byline. Too long for one line, it's cut off with an ellipsis. */
+            previewBylineText?: string | null;
+            /**
+             * Format: uri
+             * @description An image to show in a card beside the title, e.g. a figure. It must be a file we store: a media asset's URL, or a `/api/v1/files/...` URL. Empty string is converted to null.
+             */
+            previewFigureUrl?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description The settings were replaced. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SocialPreview"];
+          };
+        };
+        /** @description `previewFigureUrl` isn't a file we store, or the file doesn't exist. */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                previewFigureUrl: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No authenticated session */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The authenticated user does not have edit permission on this publication. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given id or slug. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/publications/{idOrSlug}/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a publication's comments
+     * @description Return a paginated list of the publication's comments with the same access rules as `GET .../p/{slug}`.
+     */
+    get: {
+      parameters: {
+        query?: {
+          page?: number | null;
+          /** @description Number of items per page */
+          perPage?: number | null;
+        };
+        header?: never;
+        path: {
+          /** @description The publication's ID or its slug. An ID is matched in any case and with hyphens, as a ULID; a match on the normalized ID wins over an exact slug match. */
+          idOrSlug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description A page of the publication's comments, newest first, followed by the ancestors of replies on the page that are not on it, so a page can hold more than `perPage` items. `pagination.total` counts only the paginated comments. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              items: components["schemas"]["PublicationComment"][];
+              pagination: components["schemas"]["Pagination"];
+            };
+          };
+        };
+        /** @description The publication's latest version is a draft and the caller does not have permission to view it. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given ID or slug, or it was deleted without ever having a DOI. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication?: {
+                  message: string;
+                };
+                version?: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/publications/{idOrSlug}/doi": {
     parameters: {
       query?: never;
@@ -6946,6 +7980,437 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/publications/{idOrSlug}/draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a publication's draft
+     * @description Viewable by a contributor, a site admin, or (once the publication has at least one org attached) any member of one of those orgs — broader than the edit permission `PATCH .../id/{id}/draft` requires. With `Accept: text/markdown; variant=myst`, the draft comes back as a MyST document built from its current fields (`title`, `subtitle`, `abstract`, `license` as an SPDX ID, `keywords` from the tags, `doi`, then the body), which `PUT .../id/{id}/draft/content` accepts back unchanged. JSON stays the default; plain `text/markdown` isn't offered. With `Accept: application/vnd.thestacks.mdast+json; schema=1; version=3`, a MyST version comes back as its MyST AST, for rendering. `schema` and `version` are optional (default: the latest) and must come before any `q`; an older `version` is migrated down, a newer one gets the latest. The AST is only sent when its type is named explicitly and preferred over the other types offered. Its `ETag` is for `If-None-Match`, not `If-Match`. The draft's AST carries `messages` and is private. A publication whose slug is `id` or `p` (allowed for slugs from before v1) must be looked up by its ULID here, because the literal `.../id/...` and `.../p/...` routes take precedence.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's ID or its slug. An ID is matched in any case and with hyphens, as a ULID; a match on the normalized ID wins over an exact slug match. */
+          idOrSlug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The draft. `validationErrors` reports publish-readiness even though this is a read — it's the same non-blocking echo `PATCH .../id/{id}/draft` returns. */
+        200: {
+          headers: {
+            /** @description The draft's ETag, for `If-Match` on `PUT .../id/{id}/draft/content`. */
+            ETag: string;
+            /** @description Includes `Accept`: the representation depends on it. */
+            Vary: string;
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["GetDraftResponse"];
+            "text/markdown; variant=myst": string;
+            "application/vnd.thestacks.mdast+json": {
+              /** @description The version of this wrapper and of Raven's conventions inside the tree. Request one with the `schema` parameter of `Accept`. */
+              schema: number;
+              /** @description The MyST AST version, as `myst-migrate` counts it (`MIGRATIONS.length`). Request an older one with the `version` parameter of `Accept`; a client on a newer version upgrades the tree with `migrate()`. */
+              version: number;
+              /** @description The MyST AST (`myst-spec`): a root with two blocks, `data.part` `"abstract"` and `"body"`. Nodes carry deterministic `key`s and no `position`; math is not pre-rendered; `cite` nodes are labelled with the reference URL and numbered. */
+              tree: {
+                [key: string]: unknown;
+              };
+              citations: {
+                /** @description Reference URLs in citation order; a `cite` node's `enumerator` is its position here, counting from 1. */
+                order: string[];
+              };
+              /** @description The frontmatter needed to render the tree. Absent when there is none. */
+              frontmatter?: {
+                /** @description LaTeX macros by name (`\R`), from the document's `math` frontmatter, for rendering its math with KaTeX. */
+                math?: {
+                  [key: string]: {
+                    macro: string;
+                  } & {
+                    [key: string]: unknown;
+                  };
+                };
+              };
+              /** @description Problems found while building; drafts only. */
+              messages?: {
+                /** @enum {string} */
+                severity: "error" | "warning";
+                message: string;
+                /** @enum {string} */
+                part?: "abstract" | "body";
+                /** @description Counting from 1 within `part`. For inline content, the line its paragraph starts on. */
+                line?: number;
+              }[];
+            };
+          };
+        };
+        /** @description The AST matches `If-None-Match`. */
+        304: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description No authenticated session */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The authenticated user does not have view permission on this publication's draft. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given ID or slug, or it has no draft. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication?: {
+                  message: string;
+                };
+                draft?: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description `Accept` asks for plain `text/markdown`, which isn't offered (use `text/markdown; variant=myst`); or for the MyST AST of a draft that is not MyST, with an unsupported `schema` or a malformed parameter, or while the AST is switched off. */
+        406: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                root: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description MyST was requested, but the draft comes from a Google Doc, whose body isn't standard MyST. */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                draft: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. Or: the AST could not be built, or the abstract and body are too large for it. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json":
+              | {
+                  /** @enum {string} */
+                  type: "validation_error";
+                  errors: {
+                    code?: string;
+                    path: (string | number | null)[];
+                    message: string;
+                    /** @enum {string} */
+                    severity?: "error" | "warning";
+                    range?: {
+                      startLine: number;
+                      startColumn: number;
+                      endLine: number;
+                      endColumn: number;
+                    };
+                  }[];
+                  error: string;
+                }
+              | {
+                  /** @enum {string} */
+                  type: "application_error";
+                  errors: {
+                    root: {
+                      message: string;
+                    };
+                  };
+                };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/publications/{idOrSlug}/preview-image": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a publication's social preview settings
+     * @description What the image platforms show when a publication is shared should contain. Clients draw the image from these settings; `type` names the layout. A published publication's settings are public, a draft's need view permission.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's id, or its slug. An id match wins over a slug match. */
+          idOrSlug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The preview settings. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SocialPreview"];
+          };
+        };
+        /** @description The publication is a draft the caller can't view. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given id or slug. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    /**
+     * Replace a publication's social preview settings
+     * @description Replaces what the publication's preview image shows; fields left out are cleared. It applies to the publication, not a version, so it takes effect without releasing a new version. Removed publications are not found.
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description The publication's id, or its slug. An id match wins over a slug match. */
+          idOrSlug: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /**
+             * @description The preview's layout, namespaced like a sidecar type. Omitted or null means `org.thestacks.default/v1`, the only one so far.
+             * @example org.thestacks.default/v1
+             * @enum {string|null}
+             */
+            type?: "org.thestacks.default/v1" | null;
+            /** @description The label above the title, e.g. the publication's type. Empty string allowed. */
+            previewPubTypeText?: string | null;
+            /** @description The title drawn on the image. Empty string is converted to null. */
+            previewTitleText?: string | null;
+            /** @description The byline below the title, e.g. the organization. Omitted or null leaves the default to the client that draws the image, e.g. the publication's organization. An empty string draws no byline. Too long for one line, it's cut off with an ellipsis. */
+            previewBylineText?: string | null;
+            /**
+             * Format: uri
+             * @description An image to show in a card beside the title, e.g. a figure. It must be a file we store: a media asset's URL, or a `/api/v1/files/...` URL. Empty string is converted to null.
+             */
+            previewFigureUrl?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description The settings were replaced. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SocialPreview"];
+          };
+        };
+        /** @description `previewFigureUrl` isn't a file we store, or the file doesn't exist. */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                previewFigureUrl: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No authenticated session */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The authenticated user does not have edit permission on this publication. */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                auth: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description No publication exists for the given id or slug. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                publication: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/users": {
     parameters: {
       query?: never;
@@ -6982,14 +8447,18 @@ export interface paths {
               items: {
                 id: string;
                 username: string;
-                /** Format: email */
-                email?: string | null;
                 firstName: string;
                 lastName: string;
                 avatar?: string | null;
                 profile?: string | null;
                 orcid?: string | null;
                 iconColor: string;
+                /**
+                 * Format: email
+                 * @deprecated
+                 * @description Never returned. Emails are not exposed to other users.
+                 */
+                email?: string | null;
               }[];
               pagination: components["schemas"]["Pagination"];
             };
@@ -7412,6 +8881,90 @@ export interface paths {
         };
       };
     };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/users/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a user
+     * @description A user's public profile. Only ACTIVE and SITE_ADMIN users are found; a user in any other state, such as MODERATED or DELETED, is a 404.
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description The user. */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["PublicUser"];
+          };
+        };
+        /** @description No ACTIVE or SITE_ADMIN user exists for the given ID. */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                user: {
+                  message: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description The request's path parameters, query, headers, cookies, or body failed validation. */
+        422: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "validation_error";
+              errors: {
+                code?: string;
+                path: (string | number | null)[];
+                message: string;
+                /** @enum {string} */
+                severity?: "error" | "warning";
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+              }[];
+              error: string;
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -9438,6 +10991,17 @@ export interface paths {
                     }[];
                   };
                 };
+                socialPreview: {
+                  /** @example org.thestacks.default/v1 */
+                  type: string;
+                  /** @example Resource */
+                  previewPubTypeText: string | null;
+                  previewTitleText: string | null;
+                  /** @example Acme Research */
+                  previewBylineText: string | null;
+                  /** Format: uri */
+                  previewFigureUrl: string | null;
+                };
                 /** @description The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported. */
                 importDocumentFormat: string | null;
               };
@@ -9504,7 +11068,7 @@ export interface paths {
     head?: never;
     /**
      * Update a publication the caller administers
-     * @description Partial update: a field omitted from the body is left untouched. `doiMetadata` replaces the DataCite metadata stored for the publication's DOIs. It is only saved here: DataCite receives it the next time one of the publication's DOIs is minted or updated. Publications outside the caller's admin scope are not found.
+     * @description Partial update: a field omitted from the body is left untouched. `doiMetadata` replaces the DataCite metadata stored for the publication's DOIs. It is only saved here: DataCite receives it the next time one of the publication's DOIs is minted or updated. `socialPreview` replaces the publication's social preview settings. Publications outside the caller's admin scope are not found.
      */
     patch: {
       parameters: {
@@ -9732,8 +11296,36 @@ export interface paths {
                     }[];
                   };
                 };
+                socialPreview: {
+                  /** @example org.thestacks.default/v1 */
+                  type: string;
+                  /** @example Resource */
+                  previewPubTypeText: string | null;
+                  previewTitleText: string | null;
+                  /** @example Acme Research */
+                  previewBylineText: string | null;
+                  /** Format: uri */
+                  previewFigureUrl: string | null;
+                };
                 /** @description The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported. */
                 importDocumentFormat: string | null;
+              };
+            };
+          };
+        };
+        /** @description `socialPreview.previewFigureUrl` isn't a file we store, or the file doesn't exist. */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @enum {string} */
+              type: "application_error";
+              errors: {
+                socialPreview: {
+                  message: string;
+                };
               };
             };
           };
@@ -10053,6 +11645,17 @@ export interface paths {
                       subjectScheme?: string;
                     }[];
                   };
+                };
+                socialPreview: {
+                  /** @example org.thestacks.default/v1 */
+                  type: string;
+                  /** @example Resource */
+                  previewPubTypeText: string | null;
+                  previewTitleText: string | null;
+                  /** @example Acme Research */
+                  previewBylineText: string | null;
+                  /** Format: uri */
+                  previewFigureUrl: string | null;
                 };
                 /** @description The format of the document this version was imported from, such as `gdoc` or `mystmd`; null when it was not imported. */
                 importDocumentFormat: string | null;
@@ -11369,6 +12972,185 @@ export interface components {
       /** @example https://thestacks.org/publications/01KX2C5W4Q8T3VZ9M6N7P1R0BD/edit */
       href: string;
     };
+    GetDraftResponse: {
+      publication: {
+        abstract: string | null;
+        body: string | null;
+        contributors: {
+          userId: string;
+          roles: string[];
+          firstName: string | null;
+          lastName: string | null;
+          avatar: string | null;
+          orcid: string | null;
+          iconColor?: string | null;
+          inByline: boolean | null;
+          priority: number | null;
+          affiliations: {
+            orgId: string;
+            name: string;
+            slug: string;
+            rorId: string | null;
+            avatar: string | null;
+          }[];
+          username: string;
+        }[];
+        createdAt: string | null;
+        doi: string | null;
+        versionDoi: string | null;
+        id: string;
+        license: string | null;
+        linkedAssets: {
+          type: string;
+          url: string;
+          name: string | null;
+        }[];
+        orgs: {
+          orgId: string;
+          priority: number;
+          slug: string;
+          name: string;
+          avatar: string | null;
+        }[];
+        pdfUrl: string | null;
+        publisher: string;
+        references: {
+          url: string | null;
+          text: string | null;
+        }[];
+        slug: string;
+        feedbackFormEmbedSrc: string | null;
+        socialPostsCount: number | null;
+        socialPostsEmbedSrc: string | null;
+        state: string;
+        stats: {
+          sections: number;
+          audio: number;
+          images: number;
+          videos: number;
+          iframes: number;
+          tables: number;
+          citations: number;
+        };
+        subtitle: string | null;
+        tags: string[];
+        title: string | null;
+        versionDesc: string | null;
+        versionNumber: number;
+        /**
+         * @description The state of this version. `DRAFT` when the response is a draft, which only its editors can read.
+         * @enum {string}
+         */
+        versionState: "DRAFT" | "PUBLISHED" | "DELETED";
+        versions: {
+          id: string;
+          versionNumber: number;
+          versionDesc: string | null;
+          doi: string | null;
+          createdAt: string;
+          importDocument: {
+            id: string;
+            /** @description Where the document was fetched from; null when a client sent it, as with MyST. */
+            url: string | null;
+            format: string;
+            filename: string | null;
+            syncDate: string;
+          } | null;
+        }[];
+        mediaAssets: {
+          id: string;
+          byteSize: number;
+          mimeType: string;
+          /** @enum {string} */
+          kind: "audio" | "file" | "image" | "video";
+          publicUrl: string;
+          width: number | null;
+          height: number | null;
+          durationMs: number | null;
+          rotation: number | null;
+        }[];
+        importDocument?: {
+          id: string;
+          /** @description Where the document was fetched from; null when a client sent it, as with MyST. */
+          url: string | null;
+          format: string;
+          filename: string | null;
+          syncDate: string;
+          diagnostics:
+            | {
+                code: string;
+                /** @enum {string} */
+                severity: "error" | "warning";
+                message: string;
+                /** @default [] */
+                path: (string | number)[];
+                range?: {
+                  startLine: number;
+                  startColumn: number;
+                  endLine: number;
+                  endColumn: number;
+                };
+                excerpt?: {
+                  startLine: number;
+                  before: string;
+                  highlight: {
+                    start: string;
+                    omittedChars: number;
+                    omittedLines: number;
+                    end: string;
+                  };
+                  after: string;
+                  clippedStart: boolean;
+                  clippedEnd: boolean;
+                };
+              }[]
+            | null;
+          /** @description Fields changed by a draft edit since this import, so they no longer match the source document. Empty after an import or re-sync. Only on the draft; null elsewhere. */
+          editedFields: ("title" | "subtitle" | "abstract" | "body")[] | null;
+        };
+        /** @description The format of the version's content, which tells clients how to render it. Absent when the version has no recorded format. */
+        content?: {
+          /** @description `myst` for MyST content, which clients render from the MyST AST; `gdoc` for the Google Docs format. */
+          format: string;
+        };
+        /** @description The version's own BibTeX files and the entries its document cites. Absent for a version without a bibliography. */
+        bibliography?: {
+          /**
+           * @description The names of the BibTeX files the bibliography was sent as.
+           * @example [
+           *       "refs.bib"
+           *     ]
+           */
+          files: string[];
+          /** @description The cited entries as CSL-JSON, by citation key. Entries the document doesn't cite are left out. */
+          entries: {
+            [key: string]: {
+              [key: string]: unknown;
+            };
+          };
+        };
+        /** @description The DataCite subjects stored for the publication's DOIs, which `PATCH .../id/{id}/draft` sets. */
+        subjects: {
+          subject: string;
+          subjectScheme?: string;
+        }[];
+      };
+      validationErrors?: {
+        code?: string;
+        path: (string | number | null)[];
+        message: string;
+        /** @enum {string} */
+        severity?: "error" | "warning";
+        range?: {
+          startLine: number;
+          startColumn: number;
+          endLine: number;
+          endColumn: number;
+        };
+      }[];
+      /** @description `edit`: where to edit and publish the draft in the web UI. */
+      links: components["schemas"]["Link"][];
+    };
     /** @description An error the user may be able to fix themselves, e.g. by sharing a file. `resolutions` is absent when we know of no fix. */
     ResolvableError: {
       message: string;
@@ -11409,6 +13191,54 @@ export interface components {
        * @example google
        */
       provider: string;
+    };
+    SidecarSummary: {
+      id: string;
+      type: string;
+      /** @description The published version the sidecar is attached to. */
+      versionNumber: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+    Sidecar: components["schemas"]["SidecarSummary"] & {
+      /** @description Any JSON value except `null`. */
+      data?: unknown;
+    };
+    SocialPreview: {
+      /** @example org.thestacks.default/v1 */
+      type: string;
+      /** @example Resource */
+      previewPubTypeText: string | null;
+      previewTitleText: string | null;
+      /** @example Acme Research */
+      previewBylineText: string | null;
+      /** Format: uri */
+      previewFigureUrl: string | null;
+      /** @description Where to go next from this response, by `rel`. */
+      links: components["schemas"]["Link"][];
+    };
+    PublicationComment: {
+      id: string;
+      /** @description The nearest visible ancestor, skipping hidden ones, or null when none is found within 10 levels. */
+      parentId: string | null;
+      versionId: string | null;
+      body: string;
+      /** @enum {string} */
+      state: "PUBLISHED" | "WITHDRAWN";
+      anchorText: string | null;
+      preText: string | null;
+      postText: string | null;
+      /** Format: date-time */
+      createdAt: string | null;
+      /** @description Null, with `body` redacted, when the comment is withdrawn or its author is moderated or deleted. */
+      author: {
+        id: string;
+        firstName: string;
+        lastName: string;
+        avatar: string | null;
+        iconColor: string;
+        orcid: string | null;
+      } | null;
     };
     PublicationDoiInfo: {
       /** @enum {string} */
@@ -11489,6 +13319,16 @@ export interface components {
       profile?: string | null;
       city?: string;
       country?: string;
+    };
+    PublicUser: {
+      id: string;
+      username: string;
+      firstName: string;
+      lastName: string;
+      avatar?: string | null;
+      profile?: string | null;
+      orcid?: string | null;
+      iconColor: string;
     };
     AdminDoiAudit: {
       id: string;
@@ -11753,6 +13593,26 @@ export interface components {
             subjectScheme?: string;
           }[];
         };
+      };
+      /** @description Replaces the publication's social preview settings, like `PUT /publications/{idOrSlug}/preview-image`: fields left out are cleared. */
+      socialPreview?: {
+        /**
+         * @description The preview's layout, namespaced like a sidecar type. Omitted or null means `org.thestacks.default/v1`, the only one so far.
+         * @example org.thestacks.default/v1
+         * @enum {string|null}
+         */
+        type?: "org.thestacks.default/v1" | null;
+        /** @description The label above the title, e.g. the publication's type. Empty string allowed. */
+        previewPubTypeText?: string | null;
+        /** @description The title drawn on the image. Empty string is converted to null. */
+        previewTitleText?: string | null;
+        /** @description The byline below the title, e.g. the organization. Omitted or null leaves the default to the client that draws the image, e.g. the publication's organization. An empty string draws no byline. Too long for one line, it's cut off with an ellipsis. */
+        previewBylineText?: string | null;
+        /**
+         * Format: uri
+         * @description An image to show in a card beside the title, e.g. a figure. It must be a file we store: a media asset's URL, or a `/api/v1/files/...` URL. Empty string is converted to null.
+         */
+        previewFigureUrl?: string | null;
       };
     };
     AdminUserListItem: {

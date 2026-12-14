@@ -21,7 +21,8 @@ import {
   Meta,
   Outlet,
   Scripts,
-  ScrollRestoration
+  ScrollRestoration,
+  useMatches
 } from "react-router";
 import { Route } from "./+types/root";
 import { TimeTickProvider } from "./contexts/TimeTickContext";
@@ -93,6 +94,16 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 }
 
+type SocialImageHandle = { hasSocialImage?: (loaderData: never) => boolean };
+
+/** Whether a matched route sets its own `og:image`, as publication pages do. */
+function useHasOwnSocialImage(): boolean {
+  return useMatches().some((match) => {
+    const handle = match.handle as SocialImageHandle | undefined;
+    return handle?.hasSocialImage?.(match.loaderData as never) ?? false;
+  });
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const rehydrateLocalPreferences = useLocalPreferencesStore(
     (s) => s.rehydrate
@@ -100,6 +111,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   useRevealNavOnRouteChange();
   usePaginationTransitionEnd();
+  const hasOwnSocialImage = useHasOwnSocialImage();
 
   useEffect(() => {
     // Initialize cookie consent library and run cookie consent.
@@ -120,17 +132,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
         <meta property="og:site_name" content="The Stacks" />
         <meta property="og:locale" content="en" />
-        <meta
-          property="og:image"
-          content="https://thestacks.org/og-image.png?v2"
-        />
-        <meta property="og:image:width" content="2400" />
-        <meta property="og:image:height" content="1260" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta
-          name="twitter:image"
-          content="https://thestacks.org/og-image.png?v2"
-        />
+        {!hasOwnSocialImage && (
+          <>
+            <meta
+              property="og:image"
+              content="https://thestacks.org/og-image.png?v2"
+            />
+            <meta property="og:image:width" content="2400" />
+            <meta property="og:image:height" content="1260" />
+            <meta name="twitter:card" content="summary_large_image" />
+            <meta
+              name="twitter:image"
+              content="https://thestacks.org/og-image.png?v2"
+            />
+          </>
+        )}
         <meta name="generator" content="The Stacks" />
 
         <Meta />

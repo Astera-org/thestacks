@@ -22,6 +22,9 @@ function expectMetaProperty(page: any, name: string, content: string | RegExp) {
   );
 }
 
+const SOCIAL_PREVIEW_URL =
+  /\/publications\/method-glass-box-umap\/social-preview\.png\?v=\w+$/;
+
 test("has indexing metadata", async ({ page }) => {
   await page.goto("/publications/method-glass-box-umap");
 
@@ -91,7 +94,12 @@ test("has indexing metadata", async ({ page }) => {
   );
   await expectMetaContent(page, "citation_language", "en");
   await expectMetaContent(page, "twitter:card", "summary_large_image");
-  await expectMetaContent(page, "twitter:image:alt", "thestacks.org logo");
+  await expectMetaContent(
+    page,
+    "twitter:image:alt",
+    "From black box to glass box: Making UMAP interpretable with exact feature contributions",
+  );
+  await expectMetaContent(page, "twitter:image", SOCIAL_PREVIEW_URL);
   await expectMetaContent(page, "twitter:site", "@arcadiaresearch");
   // TODO: These values are different in production.
   // await expectMetaProperty(
@@ -111,6 +119,11 @@ test("has indexing metadata", async ({ page }) => {
     /.*\/publications\/method-glass-box-umap$/,
   );
   await expectMetaProperty(page, "og:type", "article");
+  await expectMetaProperty(page, "og:image", SOCIAL_PREVIEW_URL);
+  await expectMetaProperty(page, "og:image:width", "2400");
+  await expectMetaProperty(page, "og:image:height", "1260");
+  // The publication's own image replaces the site's default.
+  await expect(page.locator('meta[property="og:image"]')).toHaveCount(1);
   // TODO: This value is different in production.
   // await expectMetaProperty(page, "og:updated_time", "2025-12-02T02:30:00.000Z");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -187,4 +200,16 @@ test("has indexing metadata", async ({ page }) => {
   await expect(page).toHaveTitle("The Stacks");
   await expectMetaCount(page, "dc.identifier", 0);
   await expectMetaCount(page, "dc.creator", 0);
+});
+
+test("serves the publication's social preview image", async ({ request }) => {
+  const response = await request.get(
+    "/publications/method-glass-box-umap/social-preview.png",
+  );
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/png");
+  const png = await response.body();
+  // The PNG header's IHDR chunk holds the width and height.
+  expect(png.readUInt32BE(16)).toBe(2400);
+  expect(png.readUInt32BE(20)).toBe(1260);
 });

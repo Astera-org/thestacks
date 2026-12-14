@@ -24,6 +24,10 @@ const routes = [
     "publications/:pubId/change",
     "./pages/publications/[slug]/change/redirect-to-edit.ts"
   ),
+  route(
+    "publications/:slug/social-preview.png",
+    "./pages/publications/[slug]/social-preview.png.ts"
+  ),
   route("publications/:slug/draft", "./pages/publications/[slug]/index.tsx", {
     id: "publication-draft"
   }),
