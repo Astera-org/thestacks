@@ -464,6 +464,19 @@ function getWidthStyle(attrs: any): [string] | [] {
   return [];
 }
 
+function nonBlankString(value: unknown): string | undefined {
+  return typeof value === "string" ? value.trim() || undefined : undefined;
+}
+
+// Audio, video and iframes have no `alt` attribute, so it becomes `aria-label`.
+function applyAccessibleName(attrs: any, hProps: any) {
+  const label =
+    nonBlankString(attrs["aria-label"]) ?? nonBlankString(attrs.alt);
+  if (label) hProps["aria-label"] = label;
+  const title = nonBlankString(attrs.title);
+  if (title) hProps.title = title;
+}
+
 function processAudio(node: any) {
   // Transfer relevant node.attributes to node.data.hProperties
   const attrs = node.attributes || {};
@@ -471,6 +484,7 @@ function processAudio(node: any) {
 
   hProps.src = attrs.src;
   hProps.controls = "1";
+  applyAccessibleName(attrs, hProps);
   if (attrs.width) {
     hProps.style = `width:${attrs.width}`; // Attr value is expected to include a unit
   }
@@ -634,7 +648,7 @@ function processIframe(node: any) {
   const hProps = node.data.hProperties;
 
   hProps.src = attrs.src;
-  if (attrs["aria-label"]) hProps["aria-label"] = attrs["aria-label"];
+  applyAccessibleName(attrs, hProps);
 
   // An iframe has no intrinsic width, so one without a width fills its
   // container. A width is sized like an image's, floated or not, and the
@@ -730,6 +744,7 @@ function processVideo(node: any, mediaAssets: MediaAsset[] = []) {
       : undefined,
   );
   hProps.controls = hProps.muted = hProps.playsinline = true;
+  applyAccessibleName(attrs, hProps);
   if (isBooleanAttrOn(attrs.autoplay)) hProps.autoplay = true;
   if (isBooleanAttrOn(attrs.loop)) hProps.loop = true;
 

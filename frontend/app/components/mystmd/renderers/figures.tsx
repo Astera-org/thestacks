@@ -317,6 +317,17 @@ const Container: NodeRenderer<ContainerSpec> = ({ node }) => {
 // myst-spec's Image omits the html_id that MyST assigns to every target
 type MystImage = ImageSpec & { html_id?: string };
 
+function nonBlankString(value: unknown): string | undefined {
+  return typeof value === "string" ? value.trim() || undefined : undefined;
+}
+
+function mediaNameProps(node: MystImage) {
+  return {
+    "aria-label": nonBlankString(node.alt),
+    title: nonBlankString(node.title)
+  };
+}
+
 /** Images, and video or audio files, which MyST also writes as images. */
 const Image: NodeRenderer<MystImage> = ({ node }) => {
   const { mediaAssetByUrl } = useMystmdContext();
@@ -334,6 +345,7 @@ const Image: NodeRenderer<MystImage> = ({ node }) => {
   if (type === MEDIA_TYPES.VIDEO) {
     return (
       <video
+        {...mediaNameProps(node)}
         controls
         id={id}
         playsInline
@@ -345,7 +357,15 @@ const Image: NodeRenderer<MystImage> = ({ node }) => {
   }
 
   if (type === MEDIA_TYPES.AUDIO) {
-    return <audio controls id={id} preload="metadata" src={src} />;
+    return (
+      <audio
+        {...mediaNameProps(node)}
+        controls
+        id={id}
+        preload="metadata"
+        src={src}
+      />
+    );
   }
 
   if (type === MEDIA_TYPES.IMAGE) {
@@ -378,7 +398,7 @@ const Iframe: NodeRenderer<IframeSpec> = ({ node }) => {
       loading="lazy"
       referrerPolicy="strict-origin-when-cross-origin"
       src={src}
-      title={node.title ?? "Embedded content"}
+      title={nonBlankString(node.title) ?? "Embedded content"}
       style={style}
     />
   );

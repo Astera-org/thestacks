@@ -34,6 +34,7 @@ interface FigureLightboxProps {
   contentType: LightboxContentType;
   downloadFilename?: string;
   aspectRatio?: string;
+  accessibleName?: string;
 }
 
 export default function FigureLightbox(props: FigureLightboxProps) {
@@ -46,7 +47,8 @@ export default function FigureLightbox(props: FigureLightboxProps) {
     captionHtml,
     contentType,
     downloadFilename,
-    aspectRatio
+    aspectRatio,
+    accessibleName
   } = props;
 
   const [isZoomed, setIsZoomed] = useState(false);
@@ -255,6 +257,7 @@ export default function FigureLightbox(props: FigureLightboxProps) {
               )}
               {contentType === "video" && (
                 <video
+                  aria-label={accessibleName}
                   src={src}
                   controls
                   playsInline
@@ -290,7 +293,7 @@ export default function FigureLightbox(props: FigureLightboxProps) {
                       sandbox={sandbox}
                       className="h-[70svh] w-[70vw] border-none"
                       style={iframeStyle}
-                      title="Embedded content"
+                      title={accessibleName ?? "Embedded content"}
                     />
                   );
                 })()}

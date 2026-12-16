@@ -218,6 +218,22 @@ describe("MystmdRenderer", () => {
     expect(html.querySelector("img#img-test")).not.toBeNull();
   });
 
+  it("names video and audio written as images from their alt and title", () => {
+    const html = render(
+      bodyOf([
+        { type: "image", url: "/v.mp4", alt: "Raven caching", title: "Cache" },
+        { type: "image", url: "/a.mp3", alt: "Raven call", title: " " }
+      ])
+    );
+    const video = html.querySelector("video")!;
+    const audio = html.querySelector("audio")!;
+
+    expect(video.getAttribute("aria-label")).toBe("Raven caching");
+    expect(video.getAttribute("title")).toBe("Cache");
+    expect(audio.getAttribute("aria-label")).toBe("Raven call");
+    expect(audio.hasAttribute("title")).toBe(false);
+  });
+
   it("sizes a media asset's image to its aspect ratio unless given a height", () => {
     const url = "https://media.example/raven.png";
     const html = render(

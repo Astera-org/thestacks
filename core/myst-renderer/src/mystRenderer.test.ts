@@ -628,6 +628,50 @@ describe("mystToHtml", () => {
     });
   });
 
+  describe("accessible names of audio, video and iframes", () => {
+    const namesOf = (directive: string, attrs: string) => {
+      const html = mystToHtml({
+        myst: `:::${directive}{src=https://example.com/m ${attrs}}\n:::`,
+      });
+      let names: { ariaLabel: unknown; title: unknown } | undefined;
+      visit(fromHtml(html, { fragment: true }), "element", (node) => {
+        if (node.tagName !== directive) return;
+        const { ariaLabel, title } = node.properties;
+        names = { ariaLabel, title };
+      });
+      return names;
+    };
+
+    it.each(["audio", "video", "iframe"])(
+      "names a %s from its alt and title",
+      (directive) => {
+        expect(namesOf(directive, 'alt="Raven call" title="Call"')).toEqual({
+          ariaLabel: "Raven call",
+          title: "Call",
+        });
+      },
+    );
+
+    it.each(["audio", "video", "iframe"])(
+      "prefers an explicit aria-label over alt on a %s",
+      (directive) => {
+        expect(namesOf(directive, 'aria-label="Map" alt="Old"')).toEqual({
+          ariaLabel: "Map",
+          title: undefined,
+        });
+      },
+    );
+
+    it.each(["audio", "video", "iframe"])(
+      "skips a blank aria-label and title on a %s",
+      (directive) => {
+        expect(
+          namesOf(directive, 'aria-label=" " alt="Raven call" title=" "'),
+        ).toEqual({ ariaLabel: "Raven call", title: undefined });
+      },
+    );
+  });
+
   describe("rehypeTableRowGroups", () => {
     it("drops empty row groups and merges split bodies", () => {
       // The HTML parser repairs GDocs' misplaced <tbody> tag into an empty

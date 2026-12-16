@@ -73,6 +73,9 @@ export function useFigureActions(publicationSlug: string | undefined): {
   const [lightboxAspectRatio, setLightboxAspectRatio] = useState<
     string | undefined
   >(undefined);
+  const [lightboxAccessibleName, setLightboxAccessibleName] = useState<
+    string | undefined
+  >(undefined);
 
   // Preload an image and return a promise that resolves when loaded (or on timeout)
   const preloadImage = useCallback((src: string): Promise<HTMLImageElement> => {
@@ -172,6 +175,11 @@ export function useFigureActions(publicationSlug: string | undefined): {
       setLightboxContentType(type);
       setLightboxCaptionHtml(captionHtml);
       setLightboxAspectRatio(aspectRatio);
+      setLightboxAccessibleName(
+        mediaEl?.getAttribute("aria-label")?.trim() ||
+          mediaEl?.getAttribute("title")?.trim() ||
+          undefined
+      );
 
       const captionLabel =
         figureEl.querySelector(".caption-label")?.textContent;
@@ -255,6 +263,7 @@ export function useFigureActions(publicationSlug: string | undefined): {
           contentType={lightboxContentType}
           downloadFilename={lightboxFilename}
           aspectRatio={lightboxAspectRatio}
+          accessibleName={lightboxAccessibleName}
         />
       )}
     </>
