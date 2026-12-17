@@ -2,9 +2,23 @@ import { revealTarget } from "@/lib/collapsibles";
 import { useEffect } from "react";
 
 const handleAnchorClick = (e: MouseEvent) => {
-  const target = e.target as HTMLElement;
-  const anchor = target.closest('a[href^="#"]');
-  if (!anchor) return;
+  // Modified clicks open the link elsewhere; myst-to-react's hash links scroll themselves.
+  if (
+    e.defaultPrevented ||
+    e.button !== 0 ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.shiftKey ||
+    e.altKey
+  ) {
+    return;
+  }
+  if (!(e.target instanceof Element)) return;
+  const anchor = e.target.closest('a[href^="#"]');
+  if (!anchor?.closest("#publication-body")) return;
+  if (anchor.hasAttribute("download")) return;
+  const target = anchor.getAttribute("target");
+  if (target && target.toLowerCase() !== "_self") return;
 
   const hash = anchor.getAttribute("href")?.slice(1);
   if (!hash) return;
@@ -15,7 +29,8 @@ const handleAnchorClick = (e: MouseEvent) => {
     // Before scrolling: it opens any collapsed section the target is hidden in.
     void revealTarget(element);
     element.scrollIntoView({ behavior: "smooth", block: "start" });
-    window.history.replaceState(null, "", `#${hash}`);
+    // Keeps React Router's state for this entry, its `key` and `idx`.
+    window.history.replaceState(window.history.state, "", `#${hash}`);
   }
 };
 
@@ -24,14 +39,13 @@ const handleAnchorClick = (e: MouseEvent) => {
  * This ensures that clicking the same anchor link twice still scrolls to the
  * target element, which doesn't happen by default since the browser only scrolls
  * when the hash actually changes.
+ *
+ * Listens on `document`, as the body element is replaced when a sidecar body is
+ * shown and the original comes back.
  */
 export function useScrollToAnchorLink() {
   useEffect(() => {
-    const publicationBody = document.getElementById("publication-body");
-    publicationBody?.addEventListener("click", handleAnchorClick);
-
-    return () => {
-      publicationBody?.removeEventListener("click", handleAnchorClick);
-    };
+    document.addEventListener("click", handleAnchorClick);
+    return () => document.removeEventListener("click", handleAnchorClick);
   }, []);
 }
