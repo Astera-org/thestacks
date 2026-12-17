@@ -312,8 +312,8 @@ importers:
         specifier: ^7.0.9
         version: 7.0.9(@standard-schema/spec@1.1.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(valibot@1.4.2(typescript@5.9.3))(zod@4.6.7)
       '@myst-theme/providers':
-        specifier: 1.4.1
-        version: 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-common@1.12.0)(myst-config@1.12.0)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 2.1.1
+        version: 2.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-common@1.12.0)(myst-config@1.12.0)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-avatar':
         specifier: ^1.3.1
         version: 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -471,8 +471,8 @@ importers:
         specifier: 0.0.7
         version: 0.0.7
       myst-to-react:
-        specifier: 1.4.1
-        version: 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 2.1.1
+        version: 2.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       myst-transforms:
         specifier: 1.4.0
         version: 1.4.0
@@ -1465,23 +1465,23 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@myst-theme/common@1.4.1':
-    resolution: {integrity: sha512-dz/RpClcMEONVq2JCvPIq3WgBsbGTDYHX+L9FqXXrQWRwcSEmvmSAAfNoDMBUdRu2HsRnY4qSLL/OcL0owywGw==}
+  '@myst-theme/common@2.1.1':
+    resolution: {integrity: sha512-IhBbnqxdj5M1KFqCRl77gpGEl4aSmXTGK2bgBjJxGJBuRv4CUb8Trvp8aCdy+JJD9OTzwfFajy1DkcKaBT9f6w==}
 
-  '@myst-theme/providers@1.4.1':
-    resolution: {integrity: sha512-BanyiMBSck7TnsoyPrTZsKwj72fGrECeN5w9acmboKT+HhqPyw8GPzH9waQXI44jO9WNhZymF8Qo+OkX2c+NdA==}
+  '@myst-theme/providers@2.1.1':
+    resolution: {integrity: sha512-aj6xeENV8eSZ/5toraPsHFHSpfj3ylB1xXVOXhKMeGTxPRuvXGaf513z9j2QzJJZU2vqQgdrOF51H2WYCjjnpA==}
     engines: {node: '>=20'}
     peerDependencies:
       '@types/react': ^19.3.0
       '@types/react-dom': ^19.3.0
-      myst-common: ^1.8.1
-      myst-config: ^1.8.1
-      myst-frontmatter: ^1.8.1
+      myst-common: ^1.11.0
+      myst-config: ^1.11.0
+      myst-frontmatter: ^1.11.0
       react: ^19.3.0
       react-dom: ^19.3.0
 
-  '@myst-theme/search@1.4.1':
-    resolution: {integrity: sha512-c2U5S8zcf6NQQ1eySCIDCgcAJoHWVnui7g9aSO4XtOLTiJgJcuR15o98R7hyW07IuGx4R6NcHAgeCjAUzU5rvg==}
+  '@myst-theme/search@2.1.1':
+    resolution: {integrity: sha512-ccT+aZnIvRj+C2r/yjVHxpaLFr2qRafrNMZgWWD2CZequucjSfsay7Wuu0kRrKdFrHUGblMT9QHKMQwqBsvxPA==}
 
   '@napi-rs/wasm-runtime@1.2.7':
     resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==}
@@ -4847,17 +4847,11 @@ packages:
   myst-roles@1.8.0:
     resolution: {integrity: sha512-IqGreU4RqE/iWzD4F/BhkzCqaJo3ouRoL0cBZEwMuqKP+i+bLpcjOKdC2QM0jc6c6r6m8kFhof9/MGIaEU7LqQ==}
 
-  myst-spec-ext@1.11.0:
-    resolution: {integrity: sha512-mGyeBe5TjPxBWoXnPKTvypZagGH5wtJOgYMdXUai5qhAIIcfSUO4pW0yiP7gLUuJHi3/Iw+79fF2PW8uqu/bbA==}
-
   myst-spec-ext@1.12.0:
     resolution: {integrity: sha512-XMR1PL8foX7LsE4ttyTmaLR8tCXqfVbcgGjfGXzfNKRFfuJ0Kj89idSjWyhP9wg+PyEV/IgytUVi3LaOpboYEA==}
 
   myst-spec@0.0.5:
     resolution: {integrity: sha512-L/4TV1l5ZbWUOgSnXqiYrx192SV4I+HqjX7TBQ4k02/heeNFckpkUIyLulraap5heTyLcJs8UYBxu+Kv5JiiRw==}
-
-  myst-spec@0.0.6:
-    resolution: {integrity: sha512-x9+KfB/mZ5MPyssXE2lVfOBKCdRc1LAibZ3YbgK1jJiX7eWf8eC76/53XGbXUOYjba4LLFHEyLsBazVT/4VTWA==}
 
   myst-spec@0.0.7:
     resolution: {integrity: sha512-oGCqT+kumDkMrNFvaqawUDim3wGH8jfkBdkEknOmSUwUVmghR22mu8ZC2mg+angLi+l7dVMFSYlOSeRsBmXX2Q==}
@@ -4865,8 +4859,8 @@ packages:
   myst-to-html@1.8.0:
     resolution: {integrity: sha512-uOhP+UFz/XjkUFbi/YVONUp/6Fb8/Wop1HmHDEejNRQuBVLZIPudNY7gCYPFC+HiiYT+7S4Tw+11cL+YhnV3Sw==}
 
-  myst-to-react@1.4.1:
-    resolution: {integrity: sha512-QT/U+AkVE9suWHxscgEEwL1o1C91VBTKbFo4cUGRebv49IEiwcYKn1tFCpCIRfZtHNgF++EM9+HLYUZ32JYr8w==}
+  myst-to-react@2.1.1:
+    resolution: {integrity: sha512-8jOIsViaNc80OMh9aZEaj9wQP7gpggapgm45DEwmHqMVO3jld7+F+JdJzipO3Y87VzSZ2aJMwqt0c53LuDY4YA==}
     engines: {node: '>=20'}
     peerDependencies:
       '@types/react': ^19.3.0
@@ -7034,34 +7028,34 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@myst-theme/common@1.4.1':
+  '@myst-theme/common@2.1.1':
     dependencies:
       myst-common: 1.12.0
       myst-config: 1.12.0
       nbtx: 0.2.3
       unist-util-select: 4.0.3
 
-  '@myst-theme/providers@1.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-common@1.12.0)(myst-config@1.12.0)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@myst-theme/providers@2.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-common@1.12.0)(myst-config@1.12.0)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@myst-theme/common': 1.4.1
-      '@myst-theme/search': 1.4.1
+      '@myst-theme/common': 2.1.1
+      '@myst-theme/search': 2.1.1
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
       myst-common: 1.12.0
       myst-config: 1.12.0
       myst-frontmatter: 1.12.0
-      myst-spec-ext: 1.11.0
+      myst-spec-ext: 1.12.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       regexp.escape: 2.0.1
 
-  '@myst-theme/search@1.4.1':
+  '@myst-theme/search@2.1.1':
     dependencies:
       myst-common: 1.12.0
       myst-config: 1.12.0
       myst-frontmatter: 1.12.0
       myst-spec: 0.0.5
-      myst-spec-ext: 1.11.0
+      myst-spec-ext: 1.12.0
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
     dependencies:
@@ -10961,17 +10955,11 @@ snapshots:
       myst-common: 1.12.0
       myst-spec-ext: 1.12.0
 
-  myst-spec-ext@1.11.0:
-    dependencies:
-      myst-spec: 0.0.6
-
   myst-spec-ext@1.12.0:
     dependencies:
       myst-spec: 0.0.7
 
   myst-spec@0.0.5: {}
-
-  myst-spec@0.0.6: {}
 
   myst-spec@0.0.7: {}
 
@@ -10996,11 +10984,11 @@ snapshots:
       unist-util-select: 5.1.0
       unist-util-visit: 5.2.0
 
-  myst-to-react@1.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  myst-to-react@2.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@heroicons/react': 2.2.0(react@19.3.1)
-      '@myst-theme/common': 1.4.1
-      '@myst-theme/providers': 1.4.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-common@1.12.0)(myst-config@1.12.0)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@myst-theme/common': 2.1.1
+      '@myst-theme/providers': 2.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(myst-common@1.12.0)(myst-config@1.12.0)(myst-frontmatter@1.12.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-hover-card': 1.2.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@scienceicons/react': 0.0.13(react@19.3.1)
       '@types/react': 19.3.3
