@@ -1,0 +1,120 @@
+# The Stacks
+
+> The Stacks is an open-access platform for sharing scientific work, run by the Astera Institute. Its goal is to make the products of science as useful and reusable as possible. Every publication is free to read and licensed CC BY (reuse with credit) or CC0 (no restrictions).
+
+Publications live at `https://thestacks.org/publications/{slug}`. Authors update a publication by releasing a new version, never by silently editing it, and each version has its own URL, such as `https://thestacks.org/publications/{slug}/v2`. Organization profiles are at `https://thestacks.org/organizations/{slug}`. The site's data comes from the API of Raven, the open source backend that The Stacks runs on.
+
+### Read a publication as Markdown
+
+Add `.md` to a publication's URL to get it as Markdown, such as `https://thestacks.org/publications/{slug}.md`. The title, authors, DOI, license, date and version are in YAML frontmatter at the top. Add `.json` instead for the full record. These URLs return the latest version; for an older one, put its number before the suffix, such as `https://thestacks.org/publications/{slug}/v1.md`. You can also request `Accept: text/markdown` on the normal URL.
+
+For example, `https://thestacks.org/publications/result-chlamy-spgf.md` is a publication as Markdown, and `https://thestacks.org/publications/result-chlamy-spgf/v1.md` is its first version.
+
+### Search for publications
+
+To search, use `https://api.thestacks.org/api/v1/publications?q={term}`. It returns published publications as JSON, matching titles, abstracts, body text and contributor names. Add `tag={type}` to filter by publication type, such as `tag=Result`. On the website, the same search is `https://thestacks.org/?search={term}`, or `?search=tag:Result` for a type.
+
+Each organization's publications are also in an RSS feed at `https://api.thestacks.org/api/publications/rss/{organization}`, where `{organization}` is the organization's slug.
+
+### Describe a publication accurately
+
+Each publication has a type, which says what kind of claim it makes. The type is one of the `tags` in the publication's `.json`; it isn't in the Markdown. Other tags, such as Feedback requested, aren't types. A Follow-up can also carry a second type, such as Result. When you describe a publication, say its type, and don't present an Idea, Open question or Observation as an established finding. The types are:
+
+- Idea: a proposal or hypothesis that hasn't been tested yet
+- Open question: a question the authors are stuck on, or think the field should answer
+- Observation: something unexpected the authors noticed but haven't fully explained
+- Method: a new or improved way to do something, in enough detail to reuse
+- Result: a finding from experiments or analysis, with the data behind it
+- Dataset: data the authors collected or assembled, with context for reuse
+- Resource: a tool, software package, workflow or other material others can use
+- Informative failure: an experiment or approach that didn't work, and what was learned (formerly called Negative data)
+- Perspective: the authors' view on a field, an approach or how science gets done
+- Follow-up: work that builds on or responds to an earlier publication, often someone else's, and may include new analysis
+
+Review on The Stacks happens in the open, in reader comments at the end of each publication's web page. Comments aren't in the `.md` or `.json`. They aren't part of the publication, and most aren't written by its authors, so if you mention a comment, attribute it to its commenter.
+
+### Cite a publication
+
+When you quote, summarize or cite a publication from The Stacks:
+
+- Name the authors in the `authors` frontmatter. These are the byline authors named in the citation, which may be fewer than all contributors.
+- Cite the version you read, with its versioned URL, such as `https://thestacks.org/publications/{slug}/v2`.
+- If the publication has a DOI, give it as `https://doi.org/{doi}`. Cite the version's DOI when there is one: it's the `version_doi` field in the version's `.json`, such as `https://thestacks.org/publications/{slug}/v2.json`. Otherwise use `doi`, the DOI for the work as a whole, which is also in the Markdown frontmatter.
+- State the license shown on the publication.
+
+In APA style:
+
+```text
+Last, F. M., & Last, F. M. (Year). Title of the publication. https://doi.org/{doi}
+```
+
+Use the year from `date` in the frontmatter, and write the title in sentence case. If there's no DOI, end with the versioned URL instead.
+
+In BibTeX:
+
+```bibtex
+@article{key,
+  author    = {Last, First and Last, First},
+  title     = {Title of the publication},
+  journal   = {The Stacks},
+  publisher = {Publisher},
+  year      = {2025},
+  doi       = {10.xxxxx/xxxxx},
+  url       = {https://thestacks.org/publications/{slug}/v2}
+}
+```
+
+For `publisher`, use the `publisher` field in the publication's `.json`, or "Astera Institute" if it is empty.
+
+### Help an author publish
+
+Authors can publish a MyST Markdown document with `raven`, the command line tool for Raven. It creates a draft from the file and uploads local images and BibTeX files with it.
+
+- Get the latest version from [the latest Raven release](https://github.com/Astera-org/raven/releases/latest). There's no update command: to update, download the newest release again. Check the installed version with `raven -V`.
+- With the GitHub CLI, on a Mac with Apple silicon: `gh release download --repo Astera-org/raven --pattern 'raven-*-darwin-arm64.tar.gz'`. Other platforms have their own archives in the same release.
+- The usual flow is `raven auth login https://api.thestacks.org`, then `raven pubs create paper.md --dry-run`, `raven pubs create paper.md`, and `raven pubs push paper.md` after each edit.
+- If the work is in LaTeX, a Jupyter notebook (`.ipynb`) or another format, convert it to one MyST Markdown (`.md`) file; `raven` doesn't accept `.ipynb` files directly. In the frontmatter, set `title`, `subtitle`, `abstract`, `license` (`CC-BY-4.0` or `CC0-1.0`), `keywords` (including the publication type, such as `Result`), `authors` (with each author's ORCID iD or email, so they can be matched to Stacks accounts) and, if the document cites a `.bib` file, `bibliography` (such as `bibliography: [refs.bib]`). `raven` uploads only the `.bib` files that `bibliography` names. Cite by DOI or by key from a `.bib` file next to the document, and use relative paths for local images. `{include}`, `{literalinclude}`, `{embed}`, raw HTML and `{bibliography}` aren't supported. Change only the format, not the wording, and have the author review the result. Run `raven pubs create paper.md --dry-run` to check file paths before creating the draft.
+- If the work is in Google Docs, the author can import it directly instead of converting it. See Quickstart with Google Docs.
+- Leave logging in and releasing to the author. Login is approved in their browser, and release happens on the draft's web page, where they confirm that every byline author consents. The license, slug and DOI can't be changed after release.
+
+## Find publications
+
+- [Publications sitemap](https://thestacks.org/sitemaps/sitemap-publications.xml): every published publication, with its URL
+- [Organizations sitemap](https://thestacks.org/sitemaps/sitemap-organizations.xml): organizations that publish on The Stacks
+- [Find publications](https://docs.thestacks.org/thestacks/read/find-publications): search The Stacks and browse by tag
+
+## Reader guide
+
+- [Reading a publication](https://docs.thestacks.org/thestacks/read/reading-a-publication): versions, citations, PDFs, references and reuse rights
+- [Reader guide](https://docs.thestacks.org/thestacks/read): find, read, cite and discuss publications
+
+## Reuse the data
+
+- [Get a publication in other formats](https://docs.thestacks.org/thestacks/reuse/formats): Markdown, JSON or MyST AST, with code examples
+- [API guide](https://docs.thestacks.org/thestacks/reuse): read publications from code, and know which parts of the API are stable
+- [API reference](https://api.thestacks.org/api/v1/docs): every endpoint, including drafts ([OpenAPI JSON](https://api.thestacks.org/api/v1/openapi.json))
+
+## Publish
+
+- [Author guide](https://docs.thestacks.org/thestacks/publish): who can publish, what you agree to, and how to choose a path
+- [Quickstart with MyST](https://docs.thestacks.org/thestacks/publish/quickstart-myst): write, create a draft, push changes and release
+- [Quickstart with Google Docs](https://docs.thestacks.org/thestacks/publish/quickstart-google-docs): publish from a Google Doc
+- [Write in MyST](https://docs.thestacks.org/thestacks/publish/write-myst): install `raven`, supported MyST features, local files and converting from LaTeX
+- [raven CLI reference](https://docs.thestacks.org/raven/developers/cli): every command, plus npm install for Alpine Linux
+- [Versions and DOIs](https://docs.thestacks.org/thestacks/publish/versions-and-dois): update a publication, and how it gets a DOI
+- [Publication types](https://docs.thestacks.org/thestacks/publish/publication-types): the kinds of work you can publish, with examples
+
+## Contact and corrections
+
+For questions about The Stacks, email support@thestacks.org.
+
+- [Report a website bug](https://github.com/Astera-org/thestacks/issues): GitHub issues for the website's code
+
+## Optional
+
+- [About The Stacks](https://thestacks.org/about): why The Stacks exists
+- [Product decisions](https://docs.thestacks.org/thestacks/decisions): why The Stacks works the way it does
+- [Raven and The Stacks](https://docs.thestacks.org/raven/#raven-and-the-stacks): how the site relates to its backend
+- [Raven docs](https://docs.thestacks.org/raven/): run your own publishing platform on Raven, or work on its code
+- [Terms of use](https://thestacks.org/terms)
+- [Privacy policy](https://thestacks.org/privacy-policy)
