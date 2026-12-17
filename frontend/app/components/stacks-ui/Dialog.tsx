@@ -25,6 +25,8 @@ interface DialogProps {
    * several actions in your own flex container.
    */
   footerEnd?: React.ReactNode;
+  /** `wide` for side-by-side content, e.g. a form beside its preview. */
+  size?: "default" | "wide";
 }
 
 const dialogContentVariants = cva(
@@ -32,9 +34,10 @@ const dialogContentVariants = cva(
   {
     variants: {
       // The framed layout pads its own header, body, and footer bars.
-      framed: { true: "overflow-hidden p-0 md:p-0", false: "" }
+      framed: { true: "overflow-hidden p-0 md:p-0", false: "" },
+      size: { default: "", wide: "max-w-5xl" }
     },
-    defaultVariants: { framed: false }
+    defaultVariants: { framed: false, size: "default" }
   }
 );
 
@@ -56,7 +59,8 @@ export default function Dialog(props: DialogProps) {
     className,
     kicker,
     footerStart,
-    footerEnd
+    footerEnd,
+    size
   } = props;
   const framed = kicker !== undefined;
 
@@ -69,7 +73,7 @@ export default function Dialog(props: DialogProps) {
           <DialogPrimitive.Content
             // Radix warns when a dialog has no description; opt out explicitly.
             {...(description ? {} : { "aria-describedby": undefined })}
-            className={cn(dialogContentVariants({ framed }), className)}
+            className={cn(dialogContentVariants({ framed, size }), className)}
           >
             {framed ? (
               <div className="border-border flex items-start justify-between border-b p-6 pb-4">

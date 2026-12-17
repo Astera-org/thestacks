@@ -1,7 +1,7 @@
 import type { SocialPreviewV1 } from "@/apiv1/publications";
 import { getLatestVersionId } from "@/hooks/useCommentVersions";
 import { filterPublicationTypeTags } from "@/lib/utils";
-import type { Publication } from "@/types";
+import type { MediaAsset, Publication } from "@/types";
 
 /** The PNG's size: the design's 1200×630, drawn at twice that. */
 export const SOCIAL_PREVIEW_WIDTH = 2400;
@@ -24,6 +24,83 @@ export const DEFAULT_SOCIAL_PREVIEW_SETTINGS: SocialPreviewSettings = {
   previewBylineText: null,
   previewFigureUrl: null
 };
+
+/** Raven's limits on the settings' text, in characters. */
+export const SOCIAL_PREVIEW_MAX_LENGTH = {
+  previewPubTypeText: 100,
+  previewTitleText: 255,
+  previewBylineText: 255
+} as const;
+
+/**
+ * The formats the renderer draws. Raven also stores WebP, which satori can't
+ * draw: the image would quietly fall back to the layout without a figure.
+ */
+const FIGURE_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/svg+xml"
+]);
+
+/** The publication's images that the preview can show as its figure. */
+export function socialPreviewFigures<
+  T extends Pick<MediaAsset, "kind" | "mimeType">
+>(assets: readonly T[]): T[] {
+  return assets.filter(
+    (asset) =>
+      asset.kind === "image" &&
+      FIGURE_MIME_TYPES.has(asset.mimeType.split(";")[0]!.trim().toLowerCase())
+  );
+}
+
+/**
+ * The query parameters of the editor-only preview, by setting. A parameter
+ * left out means the default; an empty label or byline hides it.
+ */
+const PREVIEW_PARAMS = {
+  previewPubTypeText: "label",
+  previewTitleText: "title",
+  previewBylineText: "byline",
+  previewFigureUrl: "figure"
+} as const satisfies Record<
+  Exclude<keyof SocialPreviewSettings, "type">,
+  string
+>;
+
+/**
+ * The editor-only preview of settings that aren't saved yet. It's drawn with
+ * the visitor's session and not cached.
+ */
+export function socialPreviewDraftPath(
+  slug: string,
+  settings: Omit<SocialPreviewSettings, "type">,
+  revision?: number
+): string {
+  const query = new URLSearchParams({ preview: "" });
+  for (const [key, param] of Object.entries(PREVIEW_PARAMS)) {
+    const value = settings[key as keyof typeof PREVIEW_PARAMS];
+    if (value !== null) query.set(param, value);
+  }
+  if (revision) query.set("rev", String(revision));
+  return `/publications/${encodeURIComponent(slug)}/social-preview.png?${query}`;
+}
+
+/** The settings a {@link socialPreviewDraftPath} asks for. */
+export function socialPreviewDraftSettings(
+  query: URLSearchParams
+): SocialPreviewSettings {
+  const settings: SocialPreviewSettings = {
+    ...DEFAULT_SOCIAL_PREVIEW_SETTINGS
+  };
+  for (const [key, param] of Object.entries(PREVIEW_PARAMS)) {
+    settings[key as keyof typeof PREVIEW_PARAMS] = query.get(param);
+  }
+  // Like Raven: an empty title or figure means the default.
+  settings.previewTitleText ||= null;
+  settings.previewFigureUrl ||= null;
+  return settings;
+}
 
 /** What a publication's preview defaults come from. */
 export type SocialPreviewPublication = Pick<

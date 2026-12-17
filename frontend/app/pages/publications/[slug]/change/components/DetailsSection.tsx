@@ -33,6 +33,7 @@ import Row from "./Row";
 import Section from "./Section";
 import { SelectOrganizations } from "./SelectOrganizations";
 import SlugField from "./SlugField";
+import SocialPreviewRow from "./SocialPreviewRow";
 import TagEditor from "./TagEditor";
 
 export const LICENSES: readonly RequestLicense[] = ["CC BY", "CC0"];
@@ -370,6 +371,13 @@ export default function DetailsSection({
                 onChangeValue={(v) => onCommit({ socialPostsEmbedSrc: v })}
               />
             </Row>
+
+            <SocialPreviewRow
+              disabled={isReadOnly}
+              isReleased={isPreviouslyPublished}
+              publication={publication}
+              saveStatus={status.status}
+            />
           </div>
         </>
       )}

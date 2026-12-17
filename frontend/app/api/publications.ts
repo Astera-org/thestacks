@@ -51,17 +51,19 @@ export async function getPublication(
 }
 
 export async function getUserPubPermissions(
-  slug: string
+  slug: string,
+  client: AxiosInstance = http
 ): Promise<UserPermissionsOnPublication> {
   const path = `/publications/${slug}/user_perms`;
-  const res = await http.get<UserPermissionsOnPublication>(path);
+  const res = await client.get<UserPermissionsOnPublication>(path);
   return res.data;
 }
 
 export async function getDraft(
-  slug: string
+  slug: string,
+  client: AxiosInstance = http
 ): Promise<{ publication: Publication; validationErrors: ValidationIssue[] }> {
-  const res = await http.get<{
+  const res = await client.get<{
     publication: Publication;
     validationErrors: ValidationIssue[];
   }>(`/publications/${slug}/draft`);

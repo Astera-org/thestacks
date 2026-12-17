@@ -126,3 +126,32 @@ export async function getSocialPreviewBySlug(
     })
   );
 }
+
+export async function getSocialPreviewById(
+  id: string
+): Promise<SocialPreviewV1> {
+  return unwrap(
+    apiClient.GET("/publications/id/{id}/preview-image", {
+      params: { path: { id } }
+    })
+  );
+}
+
+/** The new preview settings; fields left out are cleared. */
+export type PutSocialPreviewRequestV1 = RequestV1<
+  "/publications/id/{id}/preview-image",
+  "put"
+>;
+
+/** Replaces the publication's preview settings; applies right away. */
+export async function putSocialPreviewById(
+  id: string,
+  body: PutSocialPreviewRequestV1
+): Promise<SocialPreviewV1> {
+  return unwrap(
+    apiClient.PUT("/publications/id/{id}/preview-image", {
+      params: { path: { id } },
+      body
+    })
+  );
+}

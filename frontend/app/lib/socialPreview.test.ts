@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SOCIAL_PREVIEW_SETTINGS,
+  socialPreviewDraftPath,
+  socialPreviewDraftSettings,
+  socialPreviewFigures,
   socialPreviewImagePath,
   socialPreviewLabels,
   type SocialPreviewPublication
@@ -134,5 +137,73 @@ describe("socialPreviewImagePath", () => {
     ).toBe(
       socialPreviewImagePath(DEFAULT_SOCIAL_PREVIEW_SETTINGS, publication())
     );
+  });
+});
+
+describe("socialPreviewFigures", () => {
+  it("keeps only images the renderer draws", () => {
+    const assets = [
+      { kind: "image", mimeType: "image/png" },
+      { kind: "image", mimeType: "image/JPEG" },
+      { kind: "image", mimeType: "image/gif" },
+      { kind: "image", mimeType: "image/svg+xml; charset=utf-8" },
+      { kind: "image", mimeType: "image/webp" },
+      { kind: "image", mimeType: "image/avif" },
+      { kind: "video", mimeType: "video/mp4" },
+      { kind: "file", mimeType: "image/png" }
+    ] as const;
+
+    expect(socialPreviewFigures(assets).map((a) => a.mimeType)).toEqual([
+      "image/png",
+      "image/JPEG",
+      "image/gif",
+      "image/svg+xml; charset=utf-8"
+    ]);
+  });
+});
+
+describe("socialPreviewDraftPath", () => {
+  const settings = {
+    previewPubTypeText: "",
+    previewTitleText: "A title & more",
+    previewBylineText: null,
+    previewFigureUrl: "https://media.example/fig.png"
+  };
+
+  it("leaves defaults out and keeps hidden fields", () => {
+    const path = socialPreviewDraftPath("a pub", settings);
+    expect(path.startsWith("/publications/a%20pub/social-preview.png?")).toBe(
+      true
+    );
+    const query = new URL(path, "https://x").searchParams;
+    expect(query.has("preview")).toBe(true);
+    expect(query.get("label")).toBe("");
+    expect(query.has("byline")).toBe(false);
+  });
+
+  it("adds a revision only when there is one", () => {
+    const query = (revision?: number) =>
+      new URL(socialPreviewDraftPath("a-pub", settings, revision), "https://x")
+        .searchParams;
+    expect(query().has("rev")).toBe(false);
+    expect(query(0).has("rev")).toBe(false);
+    expect(query(2).get("rev")).toBe("2");
+  });
+
+  it("round-trips through socialPreviewDraftSettings", () => {
+    const query = new URL(
+      socialPreviewDraftPath("a-pub", settings),
+      "https://x"
+    ).searchParams;
+    expect(socialPreviewDraftSettings(query)).toEqual({
+      ...DEFAULT_SOCIAL_PREVIEW_SETTINGS,
+      ...settings
+    });
+  });
+
+  it("reads an empty title or figure as the default", () => {
+    expect(
+      socialPreviewDraftSettings(new URLSearchParams("preview&title=&figure="))
+    ).toEqual(DEFAULT_SOCIAL_PREVIEW_SETTINGS);
   });
 });
