@@ -1,4 +1,4 @@
-**Effective Date: December 3, 2025; updated September 25, 2026**
+**Effective Date: December 3, 2025; updated December 16, 2026**
 
 This Privacy Policy describes how Astera Institute ("we," "us," or "our") collects, uses, and shares personal information when you use The Stacks.
 
@@ -8,7 +8,8 @@ This Privacy Policy describes how Astera Institute ("we," "us," or "our") collec
 
 - Account registration details (name, email)
 - Profile information
-- Submitted content, including comments, annotations, and metadata
+- Submitted content, including unpublished submissions, comments, annotations, and metadata
+- Responses to safety and other assessments, and additional information provided in connection with the review of submitted content
 - Communications with us
 
 ### Automatically collected information
@@ -17,6 +18,10 @@ This Privacy Policy describes how Astera Institute ("we," "us," or "our") collec
 - Device and browser information
 - Cookies and similar technologies
 - Telemetry required for operating an open-source service
+
+### Assessment and review information
+
+We may generate and maintain records relating to content assessments, manual or automated screening, moderation decisions, and related communications, including records associated with specific versions of submitted content.
 
 ### Analytics data
 
@@ -33,6 +38,7 @@ We use the information we collect to:
 - Personalize content
 - Communicate with you about updates, support, and features
 - Ensure safety, integrity, and compliance
+- Conduct content assessments, screening, and moderation, evaluate potential safety concerns, and document related decisions
 - Maintain a permanent scholarly record of published contributions and associated metadata
 - Detect, investigate, and prevent harmful or unlawful behavior
 
@@ -51,17 +57,20 @@ You can manage cookie preferences through your browser and through our cookie ba
 We may share information with:
 
 - Service providers that assist with hosting, analytics, support, or platform functionality
+- External experts and advisors who assist us in evaluating safety, legal, ethical, or other concerns relating to submitted content, subject to appropriate confidentiality safeguards
 - Legal authorities when required by law
 - Other users, through publicly available published content, including comments, annotations, and associated public profile information
 
 We do not sell personal data. We may redact or de-identify personal data contained in user submissions when necessary to comply with legal obligations or protect safety.
+
+Unpublished submissions, assessment responses, and internal review records are not made publicly available as part of the publication process. We may share this information as reasonably necessary to conduct reviews, administer the Service, address safety concerns, or comply with applicable law.
 
 ## Legal bases for processing
 
 Where the GDPR applies, we process personal data under one or more of the following legal bases:
 
 - Contract necessity (e.g., account creation and operation)
-- Legitimate interests (e.g., Service security, moderation, analytics necessary for operations)
+- Legitimate interests (e.g., Service security, moderation, content safety assessments and related recordkeeping, analytics necessary for operations)
 - Consent (e.g., non-essential cookies)
 - Public interest in maintaining a scholarly record
 - Scientific or historical research purposes
@@ -69,6 +78,8 @@ Where the GDPR applies, we process personal data under one or more of the follow
 ## Data retention
 
 We retain personal information only as needed for operational, legal, or safety purposes. Published content is retained indefinitely due to persistent identifiers and for the public-interest purpose of maintaining the scholarly record. Where deletion of public comments or contributions is requested, we may pseudonymize, de-identify, or replace such content rather than remove it entirely to preserve academic integrity.
+
+We may retain assessment responses, review records, and related communications, including records associated with prior versions of submitted content, for as long as reasonably necessary for safety, moderation, operational, and legal purposes, including where the associated content is not ultimately made public.
 
 ## Your rights
 
@@ -91,7 +102,7 @@ Where legally required (e.g., GDPR), we rely on mechanisms such as Standard Cont
 
 ## Data security
 
-We implement reasonable administrative, technical, and physical safeguards to protect user information. However, no system is completely secure. User Content may include publicly accessible components outside our control (e.g., links to third-party repositories), and we are not responsible for those environments.
+We implement reasonable administrative, technical, and physical safeguards to protect user information. These include safeguards designed to restrict access to unpublished submissions, assessment responses, and internal review records to individuals who require access for authorized purposes. However, no system is completely secure. User Content may include publicly accessible components outside our control (e.g., links to third-party repositories), and we are not responsible for those environments.
 
 ## Children’s privacy
 

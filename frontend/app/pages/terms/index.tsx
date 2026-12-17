@@ -4,7 +4,7 @@ import MetaPageHeader from "@/components/MetaPageHeader";
 import { extractHeadings } from "@/lib/markdown";
 
 const title = "Terms of Use";
-const subtitle = "Last updated: September 28, 2026";
+const subtitle = "Last updated: December 16, 2026";
 
 const sections = extractHeadings(termsOfUseMarkdown).filter(
   (heading) => heading.depth === 2
