@@ -35,6 +35,12 @@ export function usePublicationInlineCommentFlow(user: User | null | undefined) {
   const [createdInlineComment, setCreatedInlineComment] =
     useState<Comment | null>(null);
 
+  // A sign-in in another tab ends the modal as a sign-in through it would.
+  if (user && showAuthModal) {
+    setShowAuthModal(false);
+    if (pendingSelectionData) setShowInlineCommentSheet(true);
+  }
+
   const handleBubbleMenuClick = useCallback(() => {
     const data = captureAndStoreSelection();
     if (!data) return;
@@ -55,6 +61,17 @@ export function usePublicationInlineCommentFlow(user: User | null | undefined) {
       setShowInlineCommentSheet(true);
     }
   }, [pendingSelectionData]);
+
+  // Opened or dismissed by anything but a bubble click, the modal abandons the
+  // pending selection, so signing in doesn't open its comment sheet.
+  const onAuthModalOpenChange = useCallback(
+    (open: boolean) => {
+      setShowAuthModal(open);
+      setPendingSelectionData(null);
+      resetCommentForm();
+    },
+    [resetCommentForm]
+  );
 
   const handleInlineCommentSuccess = useCallback((newComment: Comment) => {
     setCreatedInlineComment(newComment);
@@ -94,7 +111,7 @@ export function usePublicationInlineCommentFlow(user: User | null | undefined) {
     selectionValidation,
     handleBubbleMenuClick,
     showAuthModal,
-    setShowAuthModal,
+    onAuthModalOpenChange,
     showInlineCommentSheet,
     pendingSelectionData,
     createdInlineComment,

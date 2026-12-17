@@ -1,5 +1,6 @@
 import CommentForm from "@/components/comments/CommentForm";
 import CommentList from "@/components/comments/CommentList";
+import type { PrefilledText } from "@/components/editor/RichTextEditor";
 import BoxedCollapsible from "@/components/publication/BoxedCollapsible";
 import { Separator } from "@/components/ui/separator";
 import type { Comment, ContributorWithRoles } from "@/types";
@@ -13,6 +14,8 @@ interface CommentsSectionProps {
   /** Controlled open state of the whole comments section. */
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
+  /** Added to the new-comment box; it doesn't open the section. */
+  prefilledText?: PrefilledText;
   className?: string;
 }
 
@@ -22,6 +25,7 @@ export default function CommentsSection({
   contributorsWithRoles,
   isOpen = false,
   onOpenChange,
+  prefilledText,
   className
 }: CommentsSectionProps) {
   const queryClient = useQueryClient();
@@ -48,6 +52,7 @@ export default function CommentsSection({
               queryKey: ["comments", publicationId]
             })
           }
+          prefilledText={prefilledText}
           className="mt-4 mb-6"
         />
         {comments.length > 0 ? (

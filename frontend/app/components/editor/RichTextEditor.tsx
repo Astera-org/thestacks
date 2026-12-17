@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import BaseImage from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { Markdown } from "@tiptap/markdown";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import {
   EditorContent,
   EditorContext,
@@ -16,7 +17,8 @@ import {
   type Editor
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import invariant from "tiny-invariant";
 
 /**
  * Custom Image extension that adds a `size` attribute to control image width.
@@ -99,6 +101,92 @@ function getSlugFromUrl(): string | null {
 // This type extends the base Editor type to include that method.
 type MarkdownEditor = Editor & { getMarkdown: () => string };
 
+/**
+ * Markdown to add to an editor, applied once per object. A new object with the
+ * same text applies again: it's added if the text lacks it, or the caret moves
+ * back after it.
+ */
+export interface PrefilledText {
+  markdown: string;
+}
+
+/** Removes trailing whitespace, including the `&nbsp;` of an empty line. */
+export function trimMarkdownEnd(markdown: string): string {
+  return markdown.replace(/(&nbsp;|\u00A0|\s)+$/g, "");
+}
+
+function isBlankParagraph(node: ProseMirrorNode | null) {
+  return node?.type.name === "paragraph" && node.textContent.trim() === "";
+}
+
+/** Returns false, changing nothing, when the schema rejects `markdown`. */
+function placePrefilledText(editor: Editor, markdown: string): boolean {
+  const manager = editor.markdown;
+  invariant(manager, "The Markdown extension is registered above");
+  let prefill: ProseMirrorNode;
+  try {
+    prefill = editor.schema.nodeFromJSON(
+      manager.parse(trimMarkdownEnd(markdown))
+    );
+    prefill.check();
+  } catch {
+    return false;
+  }
+  const blocks = prefill.content;
+
+  const { doc } = editor.state;
+  let blocksEnd: number | undefined;
+  doc.forEach((_, offset) => {
+    const end = offset + blocks.size;
+    if (
+      blocksEnd === undefined &&
+      end <= doc.content.size &&
+      doc.content.cut(offset, end).eq(blocks)
+    ) {
+      blocksEnd = end;
+    }
+  });
+  if (blocksEnd === undefined) {
+    let from = doc.content.size;
+    for (let i = doc.childCount - 1; i >= 0; i--) {
+      if (!isBlankParagraph(doc.child(i))) break;
+      from -= doc.child(i).nodeSize;
+    }
+    editor.commands.insertContentAt({ from, to: doc.content.size }, blocks);
+    blocksEnd = from + blocks.size;
+  }
+
+  if (!isBlankParagraph(editor.state.doc.nodeAt(blocksEnd))) {
+    editor.commands.insertContentAt(blocksEnd, { type: "paragraph" });
+  }
+  editor.commands.setTextSelection(blocksEnd + 1);
+  return true;
+}
+
+function doesAnimationEnd(animation: Animation) {
+  return animation.effect?.getComputedTiming().endTime !== Infinity;
+}
+
+function ancestorAnimations(element: HTMLElement) {
+  const animations: Animation[] = [];
+  for (let el = element.parentElement; el; el = el.parentElement) {
+    animations.push(...el.getAnimations().filter(doesAnimationEnd));
+  }
+  return animations;
+}
+
+async function isShownAfterAncestorAnimations(element: HTMLElement) {
+  // A section opened in the same commit starts animating after its effects.
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  const animations = ancestorAnimations(element);
+  await Promise.allSettled(animations.map((a) => a.finished));
+  // A new animation is a change of course, such as the section closing again.
+  const restarted = ancestorAnimations(element).some(
+    (a) => !animations.includes(a)
+  );
+  return !restarted && !element.closest("[hidden]");
+}
+
 interface RichTextEditorProps {
   actions?: React.ReactNode;
   autoFocus?: boolean;
@@ -110,6 +198,7 @@ interface RichTextEditorProps {
   onChange?: (value: string) => void;
   onFocus?: () => void;
   placeholder?: string;
+  prefilledText?: PrefilledText;
   showToolbar?: boolean;
   value?: string;
 }
@@ -126,6 +215,7 @@ export default function RichTextEditor(props: RichTextEditorProps) {
     onChange,
     onFocus,
     placeholder = "Write something...",
+    prefilledText,
     showToolbar = true,
     value = ""
   } = props;
@@ -194,6 +284,32 @@ export default function RichTextEditor(props: RichTextEditorProps) {
       editor.setEditable(!disabled);
     }
   }, [editor, disabled]);
+
+  const appliedPrefill = useRef<PrefilledText | undefined>(undefined);
+  useEffect(() => {
+    // Waits out a submit in flight, whose success clears the text.
+    if (
+      !editor ||
+      !prefilledText ||
+      disabled ||
+      appliedPrefill.current === prefilledText
+    ) {
+      return;
+    }
+    appliedPrefill.current = prefilledText;
+    if (!placePrefilledText(editor, prefilledText.markdown)) return;
+
+    // TipTap focuses at once on Safari and mobile, which an editor in a
+    // still-opening section would miss.
+    let cancelled = false;
+    void isShownAfterAncestorAnimations(editor.view.dom).then((isShown) => {
+      if (isShown && !cancelled) editor.commands.focus();
+    });
+    // Collapsing the editor, as a cancel does, also drops the pending focus.
+    return () => {
+      cancelled = true;
+    };
+  }, [editor, prefilledText, disabled, collapsed]);
 
   const providerValue = useMemo(() => ({ editor }), [editor]);
 

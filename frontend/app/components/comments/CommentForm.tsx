@@ -1,6 +1,7 @@
 import { createComment } from "@/api/comments";
 import CommentEditor from "@/components/comments/CommentEditor";
 import CommentLogInNotice from "@/components/comments/CommentLogInNotice";
+import type { PrefilledText } from "@/components/editor/RichTextEditor";
 import { useAuth } from "@/hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -9,11 +10,18 @@ interface CommentFormProps {
   publicationId: number;
   parentId?: number | null;
   onSuccess?: (result: { comment_id: number }) => void;
+  prefilledText?: PrefilledText;
   className?: string;
 }
 
 export default function CommentForm(props: CommentFormProps) {
-  const { publicationId, parentId = null, onSuccess, className } = props;
+  const {
+    publicationId,
+    parentId = null,
+    onSuccess,
+    prefilledText,
+    className
+  } = props;
   const { user } = useAuth();
 
   // Prevent hydration mismatch by only rendering after mount
@@ -51,6 +59,7 @@ export default function CommentForm(props: CommentFormProps) {
         submitLabel={mutation.isPending ? "Submitting" : "Submit"}
         disabled={mutation.isPending}
         collapsible={true}
+        prefilledText={prefilledText}
         onSubmit={(body) =>
           new Promise<void>((resolve, reject) => {
             mutation.mutate(body, {

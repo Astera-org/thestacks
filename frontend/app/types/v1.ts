@@ -119,3 +119,15 @@ export type UserSessionV1 = ResponseV1<
   "/users/me/sessions",
   "get"
 >["items"][number];
+
+/** A sidecar as listed: its type and version, without its `data`. */
+export type PublicationSidecarSummaryV1 = ResponseV1<
+  "/publications/id/{id}/sidecars",
+  "get"
+>["items"][number];
+
+/** Client-defined data attached to a published version. */
+export type PublicationSidecarV1 = ResponseV1<
+  "/publications/id/{id}/sidecars/{sidecarId}",
+  "get"
+>;

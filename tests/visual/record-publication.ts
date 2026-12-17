@@ -113,6 +113,8 @@ type Comment = Record<string, unknown> & {
 };
 interface Publication {
   id: number;
+  publication_ulid: string;
+  version_number: number;
   created_at: string;
   abstract?: string | null;
   body: string;
@@ -132,6 +134,8 @@ function assertPublication(value: unknown): asserts value is Publication {
   if (
     !p ||
     !Number.isInteger(p.id) ||
+    typeof p.publication_ulid !== "string" ||
+    !Number.isInteger(p.version_number) ||
     typeof p.body !== "string" ||
     typeof p.created_at !== "string" ||
     !Array.isArray(p.contributors) ||
@@ -140,6 +144,77 @@ function assertPublication(value: unknown): asserts value is Publication {
   ) {
     throw new Error("Malformed publication payload");
   }
+}
+
+interface SidecarSummary {
+  id: string;
+  type: string;
+  versionNumber: number;
+}
+interface SidecarPage {
+  pagination: { total: number };
+  items: SidecarSummary[];
+}
+
+function assertSidecarPage(value: unknown): asserts value is SidecarPage {
+  const s = value as {
+    pagination?: { total?: unknown };
+    items?: unknown;
+  } | null;
+  if (
+    !s ||
+    !Number.isInteger(s.pagination?.total) ||
+    !Array.isArray(s.items) ||
+    !s.items.every((item: unknown) => {
+      const summary = item as Partial<SidecarSummary> | null;
+      return (
+        typeof summary === "object" &&
+        summary !== null &&
+        typeof summary.id === "string" &&
+        typeof summary.type === "string" &&
+        Number.isInteger(summary.versionNumber)
+      );
+    })
+  ) {
+    throw new Error("Malformed sidecars payload");
+  }
+}
+
+function assertSidecarDetail(
+  value: unknown,
+  id: string,
+): asserts value is { id: string; data: object } {
+  const d = value as { id?: unknown; data?: unknown } | null;
+  if (
+    typeof d !== "object" ||
+    d === null ||
+    Array.isArray(d) ||
+    d.id !== id ||
+    typeof d.data !== "object" ||
+    d.data === null
+  ) {
+    throw new Error(`Malformed payload for sidecar ${id}`);
+  }
+}
+
+// Mirrors sidecarHandlers in frontend/app/components/sidecars/registry.ts,
+// which the recorder can't import.
+const SIDECAR_HANDLERS: readonly {
+  type: string;
+  scope: "version" | "publication";
+}[] = [{ type: "org.arcadia.gaps/v1", scope: "version" }];
+
+// Mirrors findHandler and handlerFor: the sidecars the page fetches in full.
+function isRenderedSidecar(
+  sidecar: SidecarSummary,
+  versionNumber: number,
+): boolean {
+  const unversioned = sidecar.type.split("/")[0];
+  const handler =
+    SIDECAR_HANDLERS.find((h) => h.type === sidecar.type) ??
+    SIDECAR_HANDLERS.find((h) => h.type === unversioned);
+  if (!handler) return false;
+  return handler.scope !== "version" || sidecar.versionNumber === versionNumber;
 }
 
 function assertCommentPage(value: unknown): asserts value is CommentPage {
@@ -246,12 +321,27 @@ try {
       break;
     }
   }
+  // The browser's sidecar listing and the details of those it renders, as
+  // resolveSidecarsForVersion requests them
+  // (frontend/app/components/sidecars/resolveSidecars.ts).
+  const sidecarsPath = `/v1/publications/id/${publication.publication_ulid}/sidecars`;
+  const sidecars = await get<unknown>(`${sidecarsPath}?perPage=100`);
+  assertSidecarPage(sidecars);
+  for (const sidecar of sidecars.items) {
+    if (!isRenderedSidecar(sidecar, publication.version_number)) continue;
+    const sidecarPath = `${sidecarsPath}/${encodeURIComponent(sidecar.id)}`;
+    const detail = await get<unknown>(sidecarPath);
+    assertSidecarDetail(detail, sidecar.id);
+    save(sidecarPath, detail);
+  }
+
   normalizeDates(publication, items);
   save(publicationPath, { publication });
   save(commentsPath, {
     pagination: { total: items.length, page: 1, per_page: items.length },
     items,
   });
+  save(sidecarsPath, sidecars);
 
   // Avatars of contributors, orgs and commenters, at the URL the browser asks
   // for. Absolute ones are media; /api/files/... ones go in files.json. Other

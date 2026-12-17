@@ -176,3 +176,26 @@ export function extractHeadings(markdown: string): Heading[] {
 
   return headings;
 }
+
+// CommonMark lets a backslash make any ASCII punctuation literal.
+const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/g;
+
+/** Lines are trimmed, as indentation would start a code block. */
+export function escapeMarkdown(text: string): string {
+  return text
+    .split(/\r\n?|\n/)
+    .map((line) => line.trim().replace(ASCII_PUNCTUATION, "\\$&"))
+    .join("\n");
+}
+
+/** Blank lines keep a `>`, or the quote would end at the first. */
+export function quoteMarkdown(markdown: string): string {
+  return markdown
+    .split("\n")
+    .map((line) => (line ? `> ${line}` : ">"))
+    .join("\n");
+}
+
+export function toMarkdownBlockquote(text: string): string {
+  return quoteMarkdown(escapeMarkdown(text));
+}

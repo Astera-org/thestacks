@@ -1,8 +1,11 @@
 import type { Heading } from "@/types";
 import { useEffect, useRef, useState } from "react";
 
-/** Container element whose subtree holds the heading elements. */
-const PUBLICATION_BODY_ID = "publication-body";
+/**
+ * Holds the headings: the original body (`#publication-body`) or a sidecar
+ * body, and stays mounted while either is missing or still loading.
+ */
+const HEADINGS_CONTAINER_ID = "publication-content";
 
 /**
  * Resolve heading DOM elements by their IDs.
@@ -22,7 +25,7 @@ function resolveHeadingElements(headings: Heading[]): HTMLElement[] {
  *
  * Because React 19 may replace the heading DOM nodes after this effect first
  * runs (e.g. during hydration-mismatch recovery for `dangerouslySetInnerHTML`
- * content), a MutationObserver watches the publication body for subtree
+ * content), a MutationObserver watches the headings' container for subtree
  * changes and reconnects the IntersectionObserver to the current DOM nodes
  * whenever they are replaced.
  */
@@ -105,11 +108,11 @@ export function useActiveHeading(headings: Heading[]): string | null {
     //
     // React 19's hydration-mismatch recovery (and any future innerHTML
     // replacement by MystRenderer) destroys the heading DOM nodes the
-    // IntersectionObserver was watching, and a lazily rendered body adds
-    // them only after this effect runs.  A MutationObserver on the
-    // publication body detects this and connects the IO to the live nodes.
+    // IntersectionObserver was watching, and a lazy body (MyST, or a
+    // sidecar's) adds them only after this effect runs.  A MutationObserver
+    // on the container detects this and connects the IO to the live nodes.
 
-    const bodyEl = document.getElementById(PUBLICATION_BODY_ID);
+    const bodyEl = document.getElementById(HEADINGS_CONTAINER_ID);
     let mo: MutationObserver | null = null;
 
     if (bodyEl) {
@@ -128,7 +131,7 @@ export function useActiveHeading(headings: Heading[]): string | null {
       });
 
       // Watch for child-list changes (innerHTML replacement adds/removes
-      // children) anywhere inside the publication body.
+      // children) anywhere inside the container.
       mo.observe(bodyEl, { childList: true, subtree: true });
     }
 

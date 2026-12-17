@@ -17,6 +17,15 @@ import ReferencesSection from "@/components/publication/ReferencesSection";
 import SocialSection from "@/components/publication/SocialSection";
 import StickyTitleBanner from "@/components/publication/StickyTitleBanner";
 import { TableOfContents } from "@/components/publication/TableOfContents";
+import {
+  SidecarBodySelector,
+  SidecarSlot,
+  SidecarsProvider,
+  sidecarBodyHeadings,
+  useSidecarBody
+} from "@/components/sidecars/SidecarSlot";
+import { usePublicationSidecars } from "@/components/sidecars/usePublicationSidecars";
+import useAppNavigate from "@/hooks/useAppNavigate";
 import { useAuth } from "@/hooks/useAuth";
 import { CommentVersionContext } from "@/hooks/useCommentVersions";
 import { buildThreads } from "@/lib/comments/commentThreadData";
@@ -27,6 +36,7 @@ import {
   type PublicationMetaData
 } from "@/lib/publications";
 import { socialPreviewImagePath } from "@/lib/socialPreview";
+import { usePublicationCommentQuote } from "@/pages/publications/[slug]/usePublicationCommentQuote";
 import { usePublicationHashNavigation } from "@/pages/publications/[slug]/usePublicationHashNavigation";
 import { usePublicationInlineCommentFlow } from "@/pages/publications/[slug]/usePublicationInlineCommentFlow";
 import { usePublicationPageData } from "@/pages/publications/[slug]/usePublicationPageData";
@@ -36,7 +46,12 @@ import { PublicationLayoutProvider } from "@/providers/PublicationLayoutProvider
 import { serverApiContext } from "@/server/api.server";
 import { fetchSocialPreviewSettings } from "@/server/social-preview/load.server";
 import { useMemo } from "react";
-import { redirect, useLocation, useParams } from "react-router";
+import {
+  redirect,
+  useLocation,
+  useParams,
+  type ShouldRevalidateFunctionArgs
+} from "react-router";
 import invariant from "tiny-invariant";
 import type { Route } from "./+types/index";
 import { LoaderData } from "./publicationPage.types";
@@ -150,6 +165,28 @@ export const handle = {
     Boolean(loaderData?.socialImage)
 };
 
+/** The URL without its `?body=`, which the loader doesn't read. */
+function withoutBody(url: URL): string {
+  const params = new URLSearchParams(url.search);
+  params.delete("body");
+  params.sort();
+  return `${url.pathname}?${params}`;
+}
+
+/** A `?body=`-only change doesn't refetch the publication. */
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate
+}: ShouldRevalidateFunctionArgs) {
+  const onlyBodyChanged =
+    !formMethod &&
+    currentUrl.searchParams.get("body") !== nextUrl.searchParams.get("body") &&
+    withoutBody(currentUrl) === withoutBody(nextUrl);
+  return onlyBodyChanged ? false : defaultShouldRevalidate;
+}
+
 export function meta({ loaderData }: { loaderData: LoaderData | null }) {
   if (!loaderData) {
     return [{ title: "Draft Publication | The Stacks" }];
@@ -180,6 +217,26 @@ export default function PublicationPage({
 
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useAppNavigate();
+
+  // Sidecars load in the browser after the first render; drafts have none.
+  const sidecarBody = useSidecarBody(
+    usePublicationSidecars(
+      loaderData?.publication.publication_ulid,
+      loaderData?.publication.version_number
+    ),
+    [
+      loaderData?.publication.publication_ulid,
+      loaderData?.publication.version_number
+    ].join("/")
+  );
+  const { selectedBody } = sidecarBody;
+  const isSidecarBodyShown = selectedBody !== null;
+  // Memoized so the TOC's active-heading tracking keeps one list.
+  const bodySidecarHeadings = useMemo(
+    () => (selectedBody ? sidecarBodyHeadings(selectedBody) : null),
+    [selectedBody]
+  );
 
   const {
     isDraft,
@@ -200,7 +257,8 @@ export default function PublicationPage({
 
   const { headings, activeHeadingId } = usePublicationToc(
     publication?.body,
-    mdast
+    mdast,
+    bodySidecarHeadings
   );
 
   const {
@@ -216,13 +274,19 @@ export default function PublicationPage({
     handleDeepLinkConsumed
   } = usePublicationHashNavigation(comments);
 
+  const commentQuote = usePublicationCommentQuote(
+    publication?.id,
+    user != null,
+    setIsCommentsOpen
+  );
+
   const {
     isMobile,
     selectionRect,
     selectionValidation,
     handleBubbleMenuClick,
     showAuthModal,
-    setShowAuthModal,
+    onAuthModalOpenChange,
     showInlineCommentSheet,
     pendingSelectionData,
     createdInlineComment,
@@ -255,8 +319,23 @@ export default function PublicationPage({
     return redirect("/not-found", { status: 404 });
   }
 
+  const sidecarActions = {
+    openComments: () => {
+      setIsCommentsOpen(true);
+      navigate({ hash: "comments" }, { replace: true });
+    },
+    prefillInComments: (markdown: string) => {
+      commentQuote.prefillInComments(markdown);
+      if (!user) onAuthModalOpenChange(true);
+    }
+  };
+
   return (
-    <>
+    <SidecarsProvider
+      {...sidecarBody}
+      publication={publication}
+      actions={sidecarActions}
+    >
       <CommentVersionContext.Provider value={commentVersionValue}>
         <PublicationLayoutProvider>
           <StickyTitleBanner
@@ -279,14 +358,26 @@ export default function PublicationPage({
 
         <div className="max-w-container mx-auto mb-10 w-full px-4 md:px-8">
           <div className="grid grid-cols-1 md:grid-cols-12 md:pt-16">
-            <section className="flex flex-col gap-10 pt-11 md:col-span-8 md:pt-0 md:pr-18">
-              <PublicationView
-                isDraft={isDraft}
-                isMdastLoading={isMdastLoading}
-                mdast={mdast}
-                publication={publication}
-                onRefUrlToNum={handleRefUrlToNum}
+            {/* `useActiveHeading` watches it: it stays while the body switches. */}
+            <section
+              id="publication-content"
+              className="flex flex-col gap-10 pt-11 md:col-span-8 md:pt-0 md:pr-18"
+            >
+              <SidecarSlot name="before-body" />
+              <SidecarBodySelector />
+              <SidecarSlot
+                name="replace-body"
+                fallback={
+                  <PublicationView
+                    isDraft={isDraft}
+                    isMdastLoading={isMdastLoading}
+                    mdast={mdast}
+                    publication={publication}
+                    onRefUrlToNum={handleRefUrlToNum}
+                  />
+                }
               />
+              <SidecarSlot name="after-body" />
 
               <div className="flex flex-col gap-4 empty:hidden md:gap-8">
                 <FeedbackFormSection
@@ -315,6 +406,7 @@ export default function PublicationPage({
                   contributorsWithRoles={contributorsWithRoles}
                   isOpen={isCommentsOpen}
                   onOpenChange={setIsCommentsOpen}
+                  prefilledText={commentQuote.prefilledText}
                 />
 
                 <SocialSection
@@ -342,21 +434,24 @@ export default function PublicationPage({
                 setIsSocialOpen={setIsSocialOpen}
                 showExport={isPublicationEditor}
               />
-              {hasInlineCommentThreads && inlineComments.length > 0 && (
-                <InlineCommentThreads
-                  publicationId={publication.id}
-                  comments={comments}
-                  contributors={publication.contributors}
-                  deepLinkCommentId={deepLinkCommentId}
-                  onDeepLinkConsumed={handleDeepLinkConsumed}
-                />
-              )}
+              {/* Inline comments are anchored to the original body. */}
+              {!isSidecarBodyShown &&
+                hasInlineCommentThreads &&
+                inlineComments.length > 0 && (
+                  <InlineCommentThreads
+                    publicationId={publication.id}
+                    comments={comments}
+                    contributors={publication.contributors}
+                    deepLinkCommentId={deepLinkCommentId}
+                    onDeepLinkConsumed={handleDeepLinkConsumed}
+                  />
+                )}
             </aside>
           </div>
         </div>
       </CommentVersionContext.Provider>
 
-      {selectionRect && (
+      {selectionRect && !isSidecarBodyShown && (
         <BubbleMenu
           selectionRect={selectionRect}
           disabled={selectionValidation.disabled}
@@ -368,7 +463,7 @@ export default function PublicationPage({
 
       <AuthModal
         open={showAuthModal}
-        onOpenChange={setShowAuthModal}
+        onOpenChange={onAuthModalOpenChange}
         onAuthSuccess={handleAuthSuccess}
       />
 
@@ -400,6 +495,8 @@ export default function PublicationPage({
           />
         </CommentAuthProvider>
       )}
-    </>
+
+      <SidecarSlot name="page-overlay" />
+    </SidecarsProvider>
   );
 }

@@ -1,17 +1,11 @@
-import RichTextEditor from "@/components/editor/RichTextEditor";
+import RichTextEditor, {
+  trimMarkdownEnd,
+  type PrefilledText
+} from "@/components/editor/RichTextEditor";
 import Button from "@/components/stacks-ui/Button";
 import { useCommentDraft } from "@/hooks/useCommentDraft";
 import { cn } from "@/lib/utils";
 import React, { useState } from "react";
-
-/**
- * Removes trailing whitespace from Markdown content, including:
- * - Regular whitespace and newlines
- * - &nbsp; entities
- */
-function trimMarkdownEnd(markdown: string): string {
-  return markdown.replace(/(&nbsp;|\u00A0|\s)+$/g, "");
-}
 
 interface CommentEditorProps {
   autoFocus?: boolean;
@@ -26,6 +20,7 @@ interface CommentEditorProps {
   onSubmit: (body: string) => void | Promise<void>;
   onCancel?: () => void;
   placeholder?: string;
+  prefilledText?: PrefilledText;
   submitLabel?: string;
   textAreaClassName?: string;
 }
@@ -43,11 +38,26 @@ export default function CommentEditor(props: CommentEditorProps) {
     name,
     onSubmit,
     placeholder = "Leave scientific feedback or ask a question...",
+    prefilledText,
     submitLabel = "Submit"
   } = props;
 
-  // Track whether the editor is expanded (for collapsible mode).
-  const [isExpanded, setIsExpanded] = useState(autoFocus);
+  // Tagged with the prefill it last saw, so each new one expands the editor.
+  const opensForPrefill =
+    prefilledText != null && trimMarkdownEnd(prefilledText.markdown) !== "";
+  const [expansion, setExpansion] = useState({
+    prefilledText,
+    isExpanded: autoFocus || opensForPrefill
+  });
+  if (expansion.prefilledText !== prefilledText) {
+    setExpansion({
+      prefilledText,
+      isExpanded: opensForPrefill || expansion.isExpanded
+    });
+  }
+  const { isExpanded } = expansion;
+  const setIsExpanded = (isExpanded: boolean) =>
+    setExpansion((current) => ({ ...current, isExpanded }));
 
   const [body, setBody, clearDraft] = useCommentDraft(draftKey, initialBody);
 
@@ -87,13 +97,19 @@ export default function CommentEditor(props: CommentEditorProps) {
     }
     setError(null);
     setIsSubmitting(true);
+    const prefillAtSubmit = prefilledText;
 
     try {
       await onSubmit(commentText);
       setBody("");
       clearDraft();
       if (collapsible) {
-        setIsExpanded(false);
+        // A prefill that came in during the submit keeps the editor open.
+        setExpansion((current) =>
+          current.prefilledText === prefillAtSubmit
+            ? { ...current, isExpanded: false }
+            : current
+        );
       }
     } catch (error) {
       setError(
@@ -146,6 +162,7 @@ export default function CommentEditor(props: CommentEditorProps) {
             onFocus={collapsible ? () => setIsExpanded(true) : undefined}
             compactToolbar={true}
             actions={actions}
+            prefilledText={prefilledText}
           />
           {error && (
             <p className="text-error-800 mt-2 text-sm font-medium">{error}</p>

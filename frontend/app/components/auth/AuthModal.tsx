@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AuthCard, { type AuthTab } from "./AuthCard";
 
 interface AuthModalProps {
@@ -17,6 +17,10 @@ export default function AuthModal(props: AuthModalProps) {
 
   const close = () => onOpenChange(false);
 
+  // Radix returns focus to a Dialog.Trigger, which this modal doesn't have.
+  // Its `onOpenAutoFocus` doesn't fire either: the login form autofocuses.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -25,6 +29,16 @@ export default function AuthModal(props: AuthModalProps) {
         <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 bg-overlay/80 fixed inset-0 z-[250] grid place-items-center overflow-y-auto p-4">
           <DialogPrimitive.Content
             data-testid="auth-modal"
+            onFocus={(event) => {
+              const { relatedTarget } = event;
+              if (
+                relatedTarget instanceof HTMLElement &&
+                !event.currentTarget.contains(relatedTarget)
+              ) {
+                returnFocusRef.current = relatedTarget;
+              }
+            }}
+            onCloseAutoFocus={() => returnFocusRef.current?.focus()}
             className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 z-[250] my-8 w-full max-w-lg duration-200"
           >
             <DialogPrimitive.Title className="sr-only">
